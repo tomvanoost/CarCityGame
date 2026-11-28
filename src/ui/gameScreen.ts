@@ -248,7 +248,7 @@ export const gameScreen: Screen = (root, nav) => {
   root.append(canvas, binocView, binocName, touch.drive, touch.walk, dash, yieldBubble, jobCard, countEl, ctxBtn, ctxAlt, action, hornBtn, sirenBtn, hint, popups, back, speedBtn, money, clockEl, speedPop, tabletBtn, soundBtn, eveningBtn, viewBtn, photoBtn, photoBar, flash, mirrorFrame, mirrorFrameR, mapWrap, panel, mapOverlay, loading);
 
   let tutorialOpen = false;
-  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, mp: null, police: false, siren: false, binoc: null };
+  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null };
   const render = () => {
     const driving = state.mode === 'driving';
     if (!speedPop.hidden) showLimit(state.maxSpeed); else speedBtn.lastElementChild!.textContent = state.maxSpeed && state.maxSpeed < state.topSpeed ? String(state.maxSpeed) : 'MAX';
@@ -261,6 +261,7 @@ export const gameScreen: Screen = (root, nav) => {
     hornBtn.hidden = !driving || overlay;
     sirenBtn.hidden = !(driving && state.police) || overlay;
     viewBtn.hidden = overlay;
+    if (hornBtn.textContent !== state.hornEmoji) hornBtn.textContent = state.hornEmoji; // 🔔 on bikes
     if (overlay && document.pointerLockElement) document.exitPointerLock(); // a panel / map is open: the mouse is needed
     viewBtn.classList.toggle('active', state.firstPerson);
     photoBtn.hidden = state.context?.kind === 'rideStop' || overlay;

@@ -132,6 +132,8 @@ export interface GameState {
   cockpit: boolean;
   /** First person view chosen (walking: at your eyes; driving: the dashboard view). */
   firstPerson: boolean;
+  /** The emoji of the horn this vehicle uses (🔔 on bikes by default), for the horn button. */
+  hornEmoji: string;
   /** Turn signal that is blinking right now. */
   blinker: 'left' | 'right' | 'both' | null;
   /** Driving an emergency vehicle (shows the 🚨 button), and whether its siren is on. */
@@ -990,7 +992,8 @@ export class Game {
   /** The horn of the car you're in. */
   carHorn(): HornId {
     const id = this.vehicle ? this.profile.vehicleHorns[this.vehicle.spec.id] : undefined;
-    return isHorn(id) ? id : 'normal';
+    // Bikes and scooters ring a bell unless you chose another horn for them in the horn shop.
+    return isHorn(id) ? id : this.vehicle?.isBike ? 'bell' : 'normal';
   }
 
   /** Horn shop: hear a horn for a moment. */
@@ -2344,6 +2347,7 @@ export class Game {
       blinker: this.mode === 'driving' ? this.signals?.side ?? null : null,
       cockpit: this.cockpit && this.mode === 'driving',
       firstPerson: this.cockpit,
+      hornEmoji: HORNS.find((x) => x.id === this.carHorn())?.emoji ?? '📯',
       mp: this.mp ? { room: this.mp.roomName, others: this.remote?.count ?? 0 } : null,
       police: this.mode === 'driving' && !!v.spec.siren,
       siren: this.sirenOn,

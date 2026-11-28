@@ -268,7 +268,7 @@ export function createRoadMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uWet, uPuddles;
-        float tracks = 0.0, wetL = 0.0, puddle = 0.0;
+        float tracks = 0.0, wetL = 0.0, puddle = 0.0, bikeLane = 0.0;
         const float SPACING = ${BLOCK_SPACING.toFixed(1)};
         const float HALF = ${HALF_CITY.toFixed(1)};
         const float SMALL = ${(ROAD_WIDTH / 2).toFixed(2)};
@@ -302,6 +302,11 @@ export function createRoadMaterial() {
               float lx = k == 0 ? 4.33 : 7.67;
               paint = max(paint, aaLess(abs(aAcross - lx), 0.08) * step(HC + 4.5, toCross) * max(dashW, nearCross));
             }
+            // Bike lane (Dutch style): red asphalt along the curb, with a dashed white line on the car side;
+            // it stops before the zebra crossing.
+            float inLaneZone = step(HC + 3.6, toCross);
+            bikeLane = inLaneZone * step(HW - 1.15, aAcross) * step(aAcross, HW - 0.4);
+            paint = max(paint, aaLess(abs(aAcross - (HW - 1.15)), 0.06) * step(fract(along / 3.0), 0.5) * inLaneZone);
           } else {
             // Small road: dashed center line (not near crossings).
             float dash = step(fract(along / 6.0), 0.5) * step(HC + 4.0, toCross);
@@ -365,6 +370,7 @@ export function createRoadMaterial() {
             }
           }
         }
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(2.3, 0.78, 0.62), bikeLane * (1.0 - paint));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), paint);
         // Rain: the asphalt gets darker and shiny, and puddles form in the low spots (they shine like mirrors).
         // Afterwards it dries in patches (the wheel tracks first), and the puddles shrink and last longest.
@@ -378,7 +384,7 @@ export function createRoadMaterial() {
       // less, so they look like dark water with the sky in it instead of white patches.
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= (1.0 + 1.6 * wetL) * (1.0 - 0.45 * puddle);');
   };
-  mat.customProgramCacheKey = () => 'cityRoad4';
+  mat.customProgramCacheKey = () => 'cityRoad5';
   return mat;
 }
 
