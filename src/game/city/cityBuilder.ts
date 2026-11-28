@@ -25,8 +25,13 @@ export interface City {
   update(camera: THREE.Vector3, dt: number): void;
   /** Tips over the tree / lamp post at (x, z) the way (dirX, dirZ); onBack runs when it stands again. */
   knock(x: number, z: number, dirX: number, dirZ: number, onBack: () => void): boolean;
+  /** Models that are only used far from where you start load after the city is shown; this starts them. */
+  loadLater(): Promise<void>;
   dispose(): void;
 }
+
+/** Sketchfab models with no copy this close to home or the apartment are loaded after the city is shown. */
+const LATER_DIST = 200;
 
 const LOT_COLORS: Record<District, string> = {
   downtown: '#a9a59d', midrise: '#a9a59d', shops: '#80b35c', townhouses: '#7fb25b',
@@ -298,15 +303,22 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
     sfPlacements.set(p.model, list);
   }
   const sfInst = new SfInstances();
-  await Promise.all([...sfPlacements].map(([model, list]) => {
+  const addSf = ([model, list]: [string, { p: Placement; y: number }[]]) => {
     const cat = SKETCHFAB_CITY[model].category;
     const isNature = cat === 'tree' || cat === 'pine' || cat === 'bush';
     const near = isNature ? quality.natureLod : quality.buildingLod;
     // Buildings beyond the fog can't be seen: don't draw them.
     const max = cat === 'bush' ? quality.natureMax * 0.5 : isNature ? quality.natureMax : quality.fogFar * 1.05;
     return sfInst.add(model, list, near, max);
-  }));
+  };
+  // Faster start: only the models seen near where you start (home or the apartment) are loaded now;
+  // the others (the pines in the hills, 250 m+ away) right after the city is shown.
+  const starts = [layout.pois.spawn, layout.pois.apartment.door];
+  const nearStart = (list: { p: Placement }[]) => list.some(({ p }) => starts.some((s) => Math.hypot(p.x - s.x, p.z - s.z) < LATER_DIST));
+  const sfNow = [...sfPlacements].filter(([, list]) => nearStart(list)), sfLater = [...sfPlacements].filter(([, list]) => !nearStart(list));
+  await Promise.all(sfNow.map(addSf));
   group.add(sfInst.group);
+  let later: Promise<void> | null = null;
 
   const bModels = [...new Set(oldBuildings.map((p) => p.model))].map((n) => models.get(n)!);
   const buildings = new LodBatch(bModels, Math.max(1, oldBuildings.length), batchMat, true);
@@ -472,6 +484,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   return {
     group,
     layout,
+    loadLater() { later ??= Promise.all(sfLater.map(addSf)).then(() => {}); return later; },
     knock(x, z, dirX, dirZ, onBack) {
       const target = sfInst.find(x, z) ?? nature.find(x, z);
       if (!target) { onBack(); return false; }

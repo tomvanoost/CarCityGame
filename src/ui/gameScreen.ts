@@ -366,6 +366,7 @@ export const gameScreen: Screen = (root, nav) => {
   const game = new Game(canvas, input, profile, {
     onProgress: (p) => { bar.style.width = `${Math.round(p * 100)}%`; },
     onReady: () => {
+      performance.mark('carcity-ready'); // (for measuring the start-up time)
       loading.classList.add('done');
       if (!tablet) setTimeout(() => hint.classList.add('hide'), 7000);
       else hint.classList.add('hide');

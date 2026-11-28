@@ -23,10 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Faster loading** (performance): measure the start-up time (menu → city ready) and the biggest
-  downloads; load far places and big textures later, in the background; nothing may look worse.
-
 - [ ] **Shop window glow at night** (graphics): shop windows and the bakery / supermarket fronts glow warm
   in the evening (shader only, no real lights); the glow fades in with the street lamps.
+
+- [ ] **Bike bell and a bike lane** (feature): bikes and scooters get a little bell (horn button) and the
+  avenues a red bike lane where bikes may ride; NL + EN.
+- [ ] **Smaller traffic car files** (performance): the light traffic models (`_lod.glb`, ~430 kB each, ~24 k
+  triangles) could be built lighter in `scripts/build-vehicles.mjs` (e.g. 12 k triangles) — rebuild only the
+  `_lod` files and compare them up close; fewer bytes to download after the start and fewer triangles.
 
 (Add new ideas here, in order, for the next runs.)

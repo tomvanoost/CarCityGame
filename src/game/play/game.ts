@@ -430,6 +430,7 @@ export class Game {
     this.events.onProgress(1);
     this.events.onReady();
     this.dailyBonus();
+    void city.loadLater(); // the far-away models (the pines in the hills), now that the city is shown
 
     // People and jobs load in the background after the city is visible.
     this.people = new Pedestrians(city.layout, this.world, this.peopleCount);
