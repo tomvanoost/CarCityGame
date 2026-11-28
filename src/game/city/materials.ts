@@ -42,11 +42,15 @@ function withWorldPos(shader: THREE.WebGLProgramParametersWithUniforms) {
  * Material for all batched models (buildings, trees, props): flat-shaded vertex colors.
  * Per-instance color replaces the "Main" wall color (aMain = 1) instead of tinting everything.
  */
+/** How dark it is (0 = day / dusk, 1 = night): lit windows glow in the building shaders. Set by the game. */
+export const NIGHT = { value: 0 };
+
 export function createBatchMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 });
   mat.onBeforeCompile = (shader) => {
     withWorldPos(shader);
     shader.uniforms.uSunDir = { value: SKY.sunDir };
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aMain;\nattribute float aKind;\nvarying float vKind;\nvarying float vMain;')
       .replace('#include <color_vertex>', `#include <color_vertex>
@@ -56,7 +60,7 @@ export function createBatchMaterial() {
           vColor.rgb = mix(color.rgb, getBatchingColor(getIndirectIndex(gl_DrawID)).rgb, aMain);
         #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vKind;\nvarying float vMain;\nuniform vec3 uSunDir;\nfloat leafM = 0.0;\nvec3 leafWN = vec3(0.0, 1.0, 0.0);')
+      .replace('#include <common>', '#include <common>\nvarying float vKind;\nvarying float vMain;\nuniform vec3 uSunDir;\nuniform float uNight;\nfloat leafM = 0.0;\nvec3 leafWN = vec3(0.0, 1.0, 0.0);')
       .replace('#include <color_fragment>', `#include <color_fragment>
         // Leaves (green, not a wall or window): two-tone, lighter and a bit yellower on top, deeper
         // blue-green underneath, with a little variation from tree to tree.
@@ -90,6 +94,13 @@ export function createBatchMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.07, glassM);\nroughnessFactor = mix(roughnessFactor, 0.6, roofM);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.8, glassM * (1.0 - step(0.88, cell)));')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // At night some windows are lit (warm, a few cooler white): almost all shop windows at street
+        // level, about half of the windows higher up. They fade in with the street lamps.
+        if (uNight > 0.0 && glassM > 0.0) {
+          float lit = vWorld.y < 4.5 ? step(0.15, fract(cell * 7.31)) : step(0.5, fract(cell * 7.31));
+          vec3 warm = mix(vec3(1.0, 0.55, 0.2), vec3(0.85, 0.75, 0.55), step(0.8, fract(cell * 3.7)));
+          totalEmissiveRadiance += warm * lit * glassM * uNight * (vWorld.y < 4.5 ? 0.6 : 0.42);
+        }
         if (leafM > 0.0) {
           // Light shining through the leaves when you look towards the sun, and a soft bright rim on
           // the leaf edges (cheap "translucency").
@@ -100,7 +111,7 @@ export function createBatchMaterial() {
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.15, 0.6) * (through * 0.95 + rim * 0.28) * sunUp * leafM;
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityBatch2';
+  mat.customProgramCacheKey = () => 'cityBatch3';
   return mat;
 }
 
@@ -379,11 +390,12 @@ export function createTowerMaterial() {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     withWorldPos(shader);
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvWN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);\nvTower = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;\nuniform float uNight;\nfloat litWin = 0.0, litTint = 0.0;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float glass = 0.0;
         // Round the tower id: interpolated varyings differ slightly per pixel, and a hash
@@ -437,14 +449,18 @@ export function createTowerMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.07, 0.1), door);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.82, 0.85), clamp(doorFrame, 0.0, 1.0));
+          // Night: the lobby glows, and about a third of the office windows are lit.
+          litWin = lobby ? glass * (1.0 - door) * 1.4 : glass * step(0.68, fract(tint * 7.31 + 0.13));
+          litTint = tint;
           glass = max(glass, door);
         } else {
           diffuseColor.rgb *= 0.55; // roof
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.06, glass);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, glass);');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, glass);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.6, 0.25), vec3(0.75, 0.78, 0.82), step(0.75, fract(litTint * 3.7))) * litWin * uNight * 0.42;');
   };
-  mat.customProgramCacheKey = () => 'cityTower';
+  mat.customProgramCacheKey = () => 'cityTower2';
   return mat;
 }
 

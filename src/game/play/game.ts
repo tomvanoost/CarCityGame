@@ -76,6 +76,7 @@ const FP_KEY = 'carcity.firstPerson2';
 /** First person (or the camera behind you), remembered on this device; first person unless chosen otherwise. */
 function loadFirstPerson() { try { return localStorage.getItem(FP_KEY) !== '0'; } catch { return true; } }
 function saveFirstPerson(on: boolean) { try { localStorage.setItem(FP_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
+import { NIGHT } from '../city/materials';
 import { sounds } from './sounds';
 
 export type Mode = 'driving' | 'walking';
@@ -1869,8 +1870,10 @@ export class Game {
       if (head) head.visible = evening;
       this.traffic?.setLights(evening);
     }
-    // Darker → the lamps glow stronger (0 at dusk 18:30 / dawn 6:12, 1 from 20:30 until 5:12).
+    // Darker → the lamps glow stronger (0 at dusk 18:30 / dawn 6:12, 1 from 20:30 until 5:12), and the
+    // lit windows of the buildings fade in with them (from 18:00, a little before the lamps).
     this.lamps?.setDarkness(hour >= 12 ? THREE.MathUtils.smoothstep(hour, 18.5, 20.5) : 1 - THREE.MathUtils.smoothstep(hour, 5.2, 6.2));
+    NIGHT.value = hour >= 12 ? THREE.MathUtils.smoothstep(hour, 18, 20) : 1 - THREE.MathUtils.smoothstep(hour, 5.5, 6.5);
     // Highway: 100 km/h by day (6:00-18:00), 120 km/h at night.
     const kmh = hour >= 6 && hour < 18 ? 100 : 120;
     this.traffic?.setHighwayKmh(kmh);
