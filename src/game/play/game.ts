@@ -81,6 +81,7 @@ import { Fireflies } from '../world/fireflies';
 import { Leaves } from '../world/leaves';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
+import { sameState } from './sameState';
 
 export type Mode = 'driving' | 'walking';
 
@@ -316,7 +317,8 @@ export class Game {
   private raf = 0;
   private last = performance.now();
   private disposed = false;
-  private lastState = '';
+  /** The HUD state last sent to the UI (sent again only when something in it changed). */
+  private lastState: GameState | null = null;
   private focus = new THREE.Vector3();
   private shake = 0;
   private peopleCount = 24;
@@ -2378,9 +2380,8 @@ export class Game {
       binoc: this.binoc ? { kind: this.binoc.kind, fresh: this.binoc.fresh, seen: p.birdsSeen.length } : null,
       radio: this.radio.id,
     };
-    const key = JSON.stringify(state);
-    if (key !== this.lastState) {
-      this.lastState = key;
+    if (!sameState(state, this.lastState)) {
+      this.lastState = state;
       this.events.onState(state);
     }
   }

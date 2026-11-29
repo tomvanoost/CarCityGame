@@ -20,6 +20,7 @@ import { CHAT_MAX, EMOTES, getCurrentSession, loadChatOn, setCurrentSession } fr
 import { h, icons, svgIcon } from './dom';
 import type { Screen } from './screens';
 import { toast } from './toast';
+import { sameState } from '../game/play/sameState';
 import { addPhoto, downloadPhoto, loadPhotos } from './photos';
 import { quizRound } from '../game/play/library';
 import { CROPS } from '../game/play/garden';
@@ -253,6 +254,27 @@ export const gameScreen: Screen = (root, nav) => {
 
   let tutorialOpen = false;
   let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null, radio: null };
+  /**
+   * The parts of the HUD that change all the time while driving (speed, fuel, clock). When only
+   * these changed, just they are updated instead of the whole HUD (render), and only if their text
+   * really differs, so the browser has less to restyle.
+   */
+  const GAUGES = new Set<keyof GameState>(['kmh', 'fuel', 'clock']);
+  const shown = { kmh: '', fuel: '', clock: '', low: false, slow: true };
+  const renderGauges = () => {
+    const kmh = String(state.kmh);
+    if (kmh !== shown.kmh) speed.firstElementChild!.textContent = shown.kmh = kmh;
+    const width = `${Math.max(3, Math.round(state.fuel * 100))}%`;
+    if (width !== shown.fuel) fuelFill.style.width = shown.fuel = width;
+    if ((state.fuel < 0.2) !== shown.low) fuel.classList.toggle('low', shown.low = state.fuel < 0.2);
+    const slow = !(state.mode === 'driving' && state.kmh > 8);
+    if (slow !== shown.slow) action.classList.toggle('disabled', !(shown.slow = slow));
+    if (state.clock && state.clock !== shown.clock) {
+      const hr = Number(state.clock.slice(0, 2));
+      clockEl.textContent = `${hr >= 6 && hr < 18 ? '☀️' : '🌙'} ${state.clock}`;
+      shown.clock = state.clock;
+    }
+  };
   const render = () => {
     const driving = state.mode === 'driving';
     if (!speedPop.hidden) showLimit(state.maxSpeed); else speedBtn.lastElementChild!.textContent = state.maxSpeed && state.maxSpeed < state.topSpeed ? String(state.maxSpeed) : 'MAX';
@@ -288,18 +310,14 @@ export const gameScreen: Screen = (root, nav) => {
       radioShown = state.radio;
     }
     sirenBtn.classList.toggle('on', state.siren);
-    speed.firstElementChild!.textContent = String(state.kmh);
-    fuelFill.style.width = `${Math.max(3, state.fuel * 100)}%`;
-    fuel.classList.toggle('low', state.fuel < 0.2);
+    renderGauges();
     action.hidden = !(driving || state.canEnter);
     action.classList.toggle('enter', !driving);
-    action.classList.toggle('disabled', driving && state.kmh > 8);
     actionLabel.textContent = driving ? t('getOut') : t('getIn');
     actionKey.hidden = tablet;
     tabletBtn.classList.toggle('active', tablet);
     yieldBubble.classList.toggle('show', state.yielding);
     // Game clock (top left).
-    if (state.clock) clockEl.textContent = `${Number(state.clock.slice(0, 2)) >= 6 && Number(state.clock.slice(0, 2)) < 18 ? '☀️' : '🌙'} ${state.clock}`;
     // Context button: refuel / go inside / buy apartment.
     const c = state.context;
     ctxBtn.hidden = !c;
@@ -396,8 +414,15 @@ export const gameScreen: Screen = (root, nav) => {
     },
     onState: (s) => {
       if (s.mode !== state.mode) touch.reset();
+      const prev = state;
       state = s;
-      render();
+      // Only the speed / fuel / clock changed (most frames while driving): update just those.
+      let gaugesOnly = true;
+      for (const k in s) {
+        const key = k as keyof GameState;
+        if (!GAUGES.has(key) && !sameState(prev[key], s[key])) { gaugesOnly = false; break; }
+      }
+      if (gaugesOnly) renderGauges(); else render();
     },
     onMoney: (amount, reason) => popup(amount, t(reason === 'job' ? 'jobDone' : reason === 'daily' ? 'dailyBonus' : reason === 'apartment' ? 'apartmentBought' : reason === 'wash' ? 'carWash' : reason === 'iceCream' ? 'iceCreamShop' : reason === 'supermarket' ? 'supermarket' : reason === 'petShop' ? 'petShop' : reason === 'paintShop' ? 'paintShop' : reason === 'furniture' ? 'furnitureShop' : reason === 'funFair' ? 'funFair' : reason === 'mission' ? 'missionDone' : reason === 'coin' ? 'coinFound' : reason === 'race' ? 'raceFinish' : reason === 'fish' ? 'fishShort' : reason === 'bakery' ? 'bakery' : reason === 'farm' ? 'pettingFarm' : reason === 'balloon' ? 'rideBalloon' : reason === 'fireworks' ? 'fireworks' : reason === 'beach' ? 'buyFloat' : reason === 'treasure' ? 'treasureFound' : reason === 'sandboard' ? 'rideSandboard' : reason === 'quiz' ? 'quizRight' : reason === 'boat' ? 'rideBoat' : reason === 'garden' ? 'gardenTitle' : 'refuel')),
     onJobStart: (job) => toast(job.kind === 'delivery' ? t('pickedPackage') : job.kind === 'pizza' ? t('pickedPizza') : job.kind === 'bus' ? t('busStart') : job.kind === 'post' ? t('postStart') : t('pickedPassenger')),

@@ -23,13 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer state updates** (performance): the HUD state is stringified and compared every frame; send it
-  only when something changed (dirty flags) and measure the CPU time saved.
-
 - [ ] **Puddle splashes** (graphics): driving through a puddle after the rain makes a small splash of drops
   (a few instanced particles), only while the roads are wet.
 
 - [ ] **Number plate with your name** (feature): in the paint shop, choose the text on your car's number
   plate (up to 6 letters, a kid-friendly word filter), shown on the back of your car; NL + EN.
+
+- [ ] **Cheaper minimap** (performance): measure how long the round minimap takes to draw each frame
+  and redraw its background only when you have moved a few meters (the icons on top every frame).
 
 (Add new ideas here, in order, for the next runs.)
