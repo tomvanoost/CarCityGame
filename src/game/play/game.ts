@@ -81,6 +81,7 @@ import { NIGHT } from '../city/materials';
 import { Fireflies } from '../world/fireflies';
 import { Leaves } from '../world/leaves';
 import { Splashes } from '../world/splashes';
+import { Vapour, morningChill } from '../world/vapour';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
 import { sameState } from './sameState';
@@ -234,6 +235,9 @@ export class Game {
   private leaves?: Leaves;
   /** Water drops when you drive through a puddle after the rain. */
   private splashes = new Splashes();
+  /** Exhaust puffs and breath on cold mornings. */
+  private vapour = new Vapour();
+  private lastThrottle = 0;
   /** The paper plane from the library. */
   private plane = new PaperPlane();
   carWash?: CarWash;
@@ -466,7 +470,7 @@ export class Game {
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
-    this.scene.add(this.leaves.mesh, this.splashes.mesh);
+    this.scene.add(this.leaves.mesh, this.splashes.mesh, this.vapour.points);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2176,6 +2180,7 @@ export class Game {
     }
     v.cap = this.maxKmh ? this.maxKmh / 3.6 : Infinity;
     sounds.engine(driving, v.kmh, driving ? driveInput.throttle : 0, !!v.spec.electric, v.spec.topSpeed);
+    this.lastThrottle = driving ? driveInput.throttle : 0;
     if (this.photo) {
       // Photo mode: the car rolls to a stop, the camera circles freely (drag / right stick).
       v.update(dt, null, this.world);
@@ -2338,6 +2343,12 @@ export class Game {
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
+    {
+      const live = !this.paused && !this.photo, pl = this.player;
+      this.vapour.update(dt, morningChill(this.clock), this.camera, this.renderer.domElement.height,
+        live && this.mode === 'driving' && !v.spec.electric ? { x: v.x, z: v.z, heading: v.heading, speed: v.speed, length: v.length, width: v.width, y: v.root.position.y, throttle: this.lastThrottle, bike: v.isBike } : null,
+        live && this.mode === 'walking' && pl && !pl.swimming ? { x: pl.x, z: pl.z, heading: pl.heading, y: pl.y } : null);
+    }
     this.updateHunt(dt, pos);
     if (this.world) {
       const flew = this.plane.update(dt, this.world);
@@ -2461,6 +2472,7 @@ export class Game {
     this.fireflies?.dispose();
     this.leaves?.dispose();
     this.splashes.dispose();
+    this.vapour.dispose();
     this.plane.dispose();
     this.grass?.dispose();
     this.carWash?.dispose();
