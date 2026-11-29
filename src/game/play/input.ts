@@ -12,6 +12,8 @@ export class Input {
   touch = { throttle: 0, brake: 0, steer: 0, moveX: 0, moveY: 0, run: false, horn: false };
   private keys = new Set<string>();
   private jumpQueued = false;
+  /** Controller A pressed (confirms a job offer). */
+  private confirmQueued = false;
   private interactQueued = false;
   private hornQueued = false;
   /** Second action (B, or the horn button X / □ while walking): e.g. brush an animal. */
@@ -67,7 +69,7 @@ export class Input {
     this.pad = p;
     if (!p) return;
     if (p.interact) this.interactQueued = true;
-    if (p.jump) this.jumpQueued = true;
+    if (p.jump) { this.jumpQueued = true; this.confirmQueued = true; }
     if (p.horn) { this.hornQueued = true; this.altQueued = true; }
     if (p.siren) this.sirenQueued = true;
     if (p.view) this.viewQueued = true;
@@ -122,6 +124,7 @@ export class Input {
 
   /** One-shot actions: true once per press. */
   takeJump() { const j = this.jumpQueued; this.jumpQueued = false; return j; }
+  takeConfirm() { const c = this.confirmQueued; this.confirmQueued = false; return c; }
   takeInteract() { const i = this.interactQueued; this.interactQueued = false; return i; }
   takeHorn() { const h = this.hornQueued; this.hornQueued = false; return h; }
   /**

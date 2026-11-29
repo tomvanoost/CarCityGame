@@ -336,11 +336,27 @@ export class Jobs {
       if (n('pizza') < 1 && Math.hypot(this.layout.pois.pizzeria.x - pos.x, this.layout.pois.pizzeria.z - pos.z) < 600) this.makeOffer('pizza', pos.x, pos.z);
       if (n('post') < 1 && Math.hypot(this.layout.pois.postOffice.x - pos.x, this.layout.pois.postOffice.z - pos.z) < 600) this.makeOffer('post', pos.x, pos.z);
     }
+    // Standing at an offer: the job starts only when you confirm (the "Start job" button, E, or A / Y on a
+    // controller), so you don't take a job by accident when you drive past.
+    this.near = null;
     for (const o of this.offers) {
       const d = Math.hypot(pos.x - o.x, pos.z - o.z);
       const pick = o.kind === 'taxi' || o.kind === 'bus' ? inCar && d < 6 && kmh < 15 : (inCar ? d < 6 && kmh < 20 : d < 2.2);
-      if (pick) { this.startJob(o); break; }
+      if (pick) { this.near = o; break; }
     }
+  }
+
+  /** The job offer you're standing at (waiting for you to confirm), if any. */
+  private near: Offer | null = null;
+  get nearOffer(): JobKind | null { return this.active ? null : this.near?.kind ?? null; }
+
+  /** Start the job you're standing at. */
+  acceptNear(): boolean {
+    const o = this.near;
+    if (!o || this.active || !this.offers.includes(o)) return false;
+    this.near = null;
+    this.startJob(o);
+    return true;
   }
 
   /** Cancel the current job (e.g. the player wants a different one). */

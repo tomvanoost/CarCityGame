@@ -16,7 +16,7 @@ import { pickQuality, ResolutionScaler } from '../world/quality';
 import { CollisionWorld } from './collision';
 import { FollowCamera } from './followCamera';
 import type { Input } from './input';
-import { Jobs, type ActiveJob, type PlaceKey } from './jobs';
+import { type JobKind, Jobs, type ActiveJob, type PlaceKey } from './jobs';
 import { createArrow, createIcon } from './markers';
 import { Navigator } from './navigation';
 import { Pedestrians } from './pedestrians';
@@ -89,7 +89,10 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind };
+
+/** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
+const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
 
 const MAX_SPEED_KEY = 'carcity.maxSpeed';
 function loadMaxSpeed(): number | null {
@@ -238,6 +241,8 @@ export class Game {
   /** Exhaust puffs and breath on cold mornings. */
   private vapour = new Vapour();
   private lastThrottle = 0;
+  /** Empty tank: the speed the car is still rolling at (slowly going down). */
+  private coastLimit = Infinity;
   /** The paper plane from the library. */
   private plane = new PaperPlane();
   carWash?: CarWash;
@@ -1581,6 +1586,9 @@ export class Game {
   private context(): ContextAction | null {
     if (!this.city || !this.vehicle || !this.player) return null;
     const L = this.city.layout, v = this.vehicle;
+    // At a job offer: confirm to start the job.
+    const offer = this.race ? null : this.jobs?.nearOffer;
+    if (offer) return { kind: 'startJob', job: offer };
     if (this.mode === 'driving') {
       if (this.race) return { kind: 'raceStop' };
       const start = this.raceTrack?.gates[0];
@@ -1644,6 +1652,9 @@ export class Game {
 
   private doContext(c: ContextAction) {
     switch (c.kind) {
+      case 'startJob':
+        this.jobs?.acceptNear();
+        break;
       case 'refuel':
         this.refueling = !this.refueling;
         break;
@@ -2095,7 +2106,11 @@ export class Game {
     if (this.photo) {
       if (key) this.events.onPhotoKey?.(); // E / controller A: take the picture
     } else if (!this.paused) {
-      if ((key || this.pendingContext) && ctx) this.doContext(ctx);
+      // Controller A also confirms a job (not only E / Y / the button); it then doesn't jump.
+      const pressedA = this.input.takeConfirm(); // always taken, so an old press can't start a job later
+      const confirmJob = ctx?.kind === 'startJob' && pressedA;
+      if (confirmJob) this.input.takeJump();
+      if ((key || this.pendingContext || confirmJob) && ctx) this.doContext(ctx);
       else if ((key || this.pendingCar) && !this.ride) this.toggleCar();
     }
     const brushKey = this.input.takeAlt();
@@ -2128,8 +2143,11 @@ export class Game {
     const v = this.vehicle;
     const p = this.profile;
 
-    // Fuel: an empty tank still lets you crawl (never stuck) to the gas station.
-    v.limit = p.fuel <= 0 ? 4 : Infinity;
+    // Fuel: when the tank runs empty the car doesn't stop at once: it keeps rolling and slows down very
+    // slowly (0.6 m/s per second, no gas any more) until it crawls along (never stuck) to the gas station.
+    if (p.fuel <= 0) this.coastLimit = Math.max(EMPTY_CRAWL, Math.min(this.coastLimit, Math.abs(v.speed) + 0.01) - COAST_DECEL * dt);
+    else this.coastLimit = Infinity;
+    v.limit = this.coastLimit;
     // In the car wash the car stands still until it is done, then it shines for a while.
     if (this.washTimer > 0) {
       v.limit = 0;

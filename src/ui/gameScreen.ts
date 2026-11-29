@@ -21,6 +21,8 @@ import { CHAT_MAX, EMOTES, getCurrentSession, loadChatOn, setCurrentSession } fr
 import { h, icons, svgIcon } from './dom';
 import type { Screen } from './screens';
 import { toast } from './toast';
+/** Job offers: the emoji on the "Start job" button. */
+const JOB_EMOJI: Record<string, string> = { delivery: '📦', taxi: '🚕', pizza: '🍕', bus: '🚌', post: '📮' };
 import { sameState } from '../game/play/sameState';
 import { addPhoto, downloadPhoto, loadPhotos } from './photos';
 import { quizRound } from '../game/play/library';
@@ -352,6 +354,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'binoculars' ? `🔭 ${t(c.looking ? 'binocNext' : 'binocLook')}`
         : c.kind === 'fish' ? `🎣 ${t('fishStart')}`
         : c.kind === 'fishReel' ? (c.bite ? `❗ ${t('fishReel')}` : `🎣 ${t('fishWaiting')}`)
+        : c.kind === 'startJob' ? `${JOB_EMOJI[c.job]} ${t('startJob')}: ${t(`jobName_${c.job}` as TKey)}`
         : c.kind === 'raceStart' ? `🏁 ${t('raceStart')}`
         : c.kind === 'raceStop' ? `✋ ${t('raceStop')}`
         : c.kind === 'buyApartment' ? `🏢 ${t('buyApartment')} ${euro(c.price)}` : `🏠 ${t('goInside')}`;

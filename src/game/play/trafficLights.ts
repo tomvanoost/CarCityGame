@@ -134,14 +134,13 @@ export class TrafficLights {
       paint(new THREE.BoxGeometry(-heads[0] + 0.4, 0.08, 0.08).translate(heads[0] / 2 - 0.1, 3.85, 0), '#8c949c'),
       ...heads.flatMap(housing),
     ])!;
-    const all = this.junctions.flatMap((j) => j.approaches);
     const wide = (a: Approach, node: number) => graph.halfOf(a.from, node) > 6;
     const nWide = this.junctions.reduce((s, j) => s + j.approaches.filter((a) => wide(a, j.node)).length, 0);
     const poleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 });
-    const shortPoles = new THREE.InstancedMesh(pole(SHORT), poleMat, Math.max(1, all.length - nWide));
-    const longPoles = new THREE.InstancedMesh(pole(LONG), poleMat, Math.max(1, nWide));
-    shortPoles.count = all.length - nWide; longPoles.count = nWide;
-    shortPoles.castShadow = longPoles.castShadow = true;
+    // Only lights for the ways you can really go (a T-junction by the park has no "straight on" into the
+    // grass): one pole kind per set of lights, filled in below.
+    const poleKinds = new Map<string, { heads: number[]; mats: THREE.Matrix4[] }>();
+    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     this.lamps = new THREE.InstancedMesh(new THREE.CircleGeometry(0.12, 8), new THREE.MeshBasicMaterial({ map: arrowTexture(), toneMapped: false }), lampCount);
     // Arrows painted in the three lanes of each avenue before the crossing (one mesh per arrow kind).
     const arrowMeshes = MOVES.map((mv) => new THREE.InstancedMesh(new THREE.PlaneGeometry(1.4, 4.2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: roadArrowTexture(mv), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), Math.max(1, nWide)));
@@ -149,22 +148,29 @@ export class TrafficLights {
     const up = new THREE.Vector3(0, 1, 0);
     const base = new THREE.Object3D(), lamp = new THREE.Object3D();
     base.add(lamp);
-    let si = 0, li = 0;
     for (const j of this.junctions) {
       const C = N[j.node];
       for (const a of j.approaches) {
-        // Cars drive towards the crossing along d; the pole stands on their right, behind the stop line.
+        // Cars drive towards the crossing along d; the pole stands on their right at the far corner,
+        // across the crossing, so you can see the light well when you wait at the stop line (on the near
+        // corner it was right above your head, hidden by the roof). One pole per corner.
         const d = norm({ x: C.x - N[a.from].x, z: C.z - N[a.from].z }), r = { x: -d.z, z: d.x };
         const isWide = wide(a, j.node);
-        const back = graph.crossHalf(j.node, a.from) + 4.6, out = graph.halfOf(a.from, j.node) + 1.2;
+        const stopLine = graph.crossHalf(j.node, a.from) + 4.6, back = -(graph.crossHalf(j.node, a.from) + 0.6);
+        const out = graph.halfOf(a.from, j.node) + 1.2;
         const x = C.x - d.x * back + r.x * out, z = C.z - d.z * back + r.z * out;
         base.position.set(x, groundHeight(x, z), z);
         // Local +Z faces the cars (towards -d); local -X points over the road (towards -r).
         base.quaternion.setFromAxisAngle(up, Math.atan2(-d.x, -d.z));
         base.updateMatrixWorld(true);
-        if (isWide) longPoles.setMatrixAt(li++, base.matrixWorld); else shortPoles.setMatrixAt(si++, base.matrixWorld);
         const heads = isWide ? LONG : SHORT;
+        // The ways out of this crossing from this approach.
+        const can = new Set(graph.adj[j.node].filter((to) => to !== a.from).map((to) => moveOf(N[a.from], C, N[to])));
+        const key = `${isWide ? 'L' : 'S'}${MOVES.map((m) => (can.has(m) ? 1 : 0)).join('')}`;
+        if (!poleKinds.has(key)) poleKinds.set(key, { heads: heads.filter((_, h) => can.has(MOVES[h])), mats: [] });
+        poleKinds.get(key)!.mats.push(base.matrixWorld.clone());
         MOVES.forEach((mv, h) => {
+          if (!can.has(mv)) { for (let k = 0; k < 3; k++) this.lamps.setMatrixAt(a.lamp0 + h * 3 + k, hidden); return; }
           ['red', 'amber', 'green'].forEach((_, k) => {
             lamp.position.set(heads[h], 3.6 - k * 0.3, 0.115);
             // The arrow texture points up: turn it for left / right.
@@ -174,7 +180,7 @@ export class TrafficLights {
           });
           if (isWide) {
             // The road arrow in this lane, 12 m before the stop line, pointing the way cars drive.
-            const ax = C.x - d.x * (back + 12) + r.x * WIDE_LANES[h], az = C.z - d.z * (back + 12) + r.z * WIDE_LANES[h];
+            const ax = C.x - d.x * (stopLine + 12) + r.x * WIDE_LANES[h], az = C.z - d.z * (stopLine + 12) + r.z * WIDE_LANES[h];
             const mm = new THREE.Matrix4().makeRotationY(Math.atan2(d.x, d.z)).setPosition(ax, groundHeight(ax, az) + 0.04, az);
             arrowMeshes[h].setMatrixAt(arrowCount[h]++, mm);
           }
@@ -182,13 +188,18 @@ export class TrafficLights {
       }
     }
     arrowMeshes.forEach((m, h) => { m.count = arrowCount[h]; m.instanceMatrix.needsUpdate = true; m.receiveShadow = true; });
-    longPoles.instanceMatrix.needsUpdate = true;
-    const poles = shortPoles;
-    this.group.add(longPoles, ...arrowMeshes);
-    poles.instanceMatrix.needsUpdate = true;
+    for (const { heads, mats } of poleKinds.values()) {
+      if (!heads.length) continue;
+      const m = new THREE.InstancedMesh(pole(heads), poleMat, mats.length);
+      mats.forEach((mm, i) => m.setMatrixAt(i, mm));
+      m.castShadow = true;
+      m.instanceMatrix.needsUpdate = true;
+      this.group.add(m);
+    }
+    this.group.add(...arrowMeshes);
     this.lamps.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < lampCount; i++) this.lamps.setColorAt(i, new THREE.Color(OFF, OFF, OFF));
-    this.group.add(poles, this.lamps);
+    this.group.add(this.lamps);
     this.update(0);
   }
 
