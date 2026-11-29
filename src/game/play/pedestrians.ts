@@ -318,8 +318,8 @@ export class Pedestrians {
       camera.updateMatrixWorld();
       this.frustum.setFromProjectionMatrix(this.projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
-    // Keep the right number of people around the player.
-    while (this.people.length < this.count) if (!this.spawn(null, fx, fz)) break;
+    // Keep the right number of people around the player (at most 2 new ones per frame: no stutter at the start).
+    for (let n = 0; n < 2 && this.people.length < this.count; n++) if (!this.spawn(null, fx, fz)) break;
 
     for (const p of this.people) {
       const dist = Math.hypot(p.x - fx, p.z - fz);

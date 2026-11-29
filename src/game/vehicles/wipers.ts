@@ -43,12 +43,27 @@ export class Wipers {
   readonly group = new THREE.Group();
   private arms: THREE.Group[] = [];
   private t = Math.random() * 3;
+  private ready = false;
+  /** Finding a windscreen casts many rays: at most one car per ~1/20 s, so the rain starting never stutters. */
+  private static nextAllowed = 0;
 
-  constructor(model: THREE.Object3D, key: string, length: number, width: number, height: number) {
-    if (!spots.has(key)) spots.set(key, findWindscreen(model, length, height));
-    const s = spots.get(key);
+  // The windscreen is only looked for once it rains (not at the start, when lots of cars are made at once).
+  constructor(private model: THREE.Object3D, private key: string, private length: number, private width: number, private height: number) {
     this.group.visible = false;
-    if (!s) return;
+  }
+
+  /** Finds the windscreen (cached per model) and puts the two arms on it; false = not this frame. */
+  private setup(): boolean {
+    const { model, key, length, width, height } = this;
+    if (!spots.has(key)) {
+      const now = performance.now();
+      if (now < Wipers.nextAllowed) return false;
+      spots.set(key, findWindscreen(model, length, height));
+      Wipers.nextAllowed = performance.now() + 50;
+    }
+    this.ready = true;
+    const s = spots.get(key);
+    if (!s) return true;
     // A frame lying on the glass: local Y = the glass's normal, local -Z = up the glass.
     const base = new THREE.Group();
     base.position.set(0, s.y, s.z);
@@ -65,10 +80,12 @@ export class Wipers {
       this.arms.push(pivot);
     }
     this.group.add(base);
+    return true;
   }
 
   /** rain: 0..1 (how hard it rains). */
   update(dt: number, rain: number) {
+    if (!this.ready && (rain <= 0.05 || !this.setup())) { this.group.visible = false; return; }
     const on = rain > 0.05 && this.arms.length > 0;
     this.group.visible = on;
     if (!on) return;

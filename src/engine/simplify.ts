@@ -21,6 +21,9 @@ export const simplifierReady = () => !!simplifier;
 
 const cache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 
+/** Already simplified (or known not to need it): lighter() returns at once. */
+export const hasLighter = (geo: THREE.BufferGeometry) => cache.has(geo);
+
 /**
  * A lighter copy of `geo` with about `ratio` of the triangles (shared attribute buffers, new index), or
  * `geo` itself when that isn't possible (simplifier not loaded yet, no index, or it would hardly help).

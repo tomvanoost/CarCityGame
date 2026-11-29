@@ -11,7 +11,7 @@ import { groundHeight } from './collision';
 import type { Pedestrians } from './pedestrians';
 import { LANE, type P, type RoadGraph } from './roads';
 import { moveOf, type TrafficLights } from './trafficLights';
-import { lighter, loadSimplifier, simplifierReady } from '../../engine/simplify';
+import { hasLighter, lighter, loadSimplifier, simplifierReady } from '../../engine/simplify';
 import type { Vehicle } from './vehicle';
 
 /**
@@ -258,7 +258,11 @@ export class Traffic {
   }
 
   /** siren: the player's police car has its siren on; nearby cars pull over to let it pass. */
+  /** setFar: a model was already simplified this frame. */
+  private simplifiedThisFrame = false;
+
   update(dt: number, focus: P, player: Vehicle, walker: P | null, people: Pedestrians | undefined, siren = false) {
+    this.simplifiedThisFrame = false;
     // Build the pool gradually (one car per frame) so loading never stutters.
     if (this.pending > 0 && !this.building) {
       this.pending--;
@@ -467,6 +471,13 @@ export class Traffic {
    */
   private setFar(c: Car, far: boolean) {
     if (c.far === far || c.built !== c.light || (far && !simplifierReady())) return;
+    if (far) {
+      // Simplifying a model takes a moment: at most one new model per frame (the others wait a frame).
+      let fresh = 0;
+      c.light.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.name !== 'CCG_HEADLIGHTS' && !hasLighter((m.userData.nearGeo ?? m.geometry) as THREE.BufferGeometry)) fresh++; });
+      if (fresh && this.simplifiedThisFrame) return;
+      if (fresh) this.simplifiedThisFrame = true;
+    }
     c.far = far;
     c.light.root.traverse((o) => {
       const m = o as THREE.Mesh;
