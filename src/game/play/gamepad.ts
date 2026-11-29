@@ -17,7 +17,7 @@
  *   B / ○ (right)       run (walking), close a panel   button 4 (△/Y)   close a panel
  *   View / − (select)       first person on/off (PlayStation: touchpad click)
  *   Capture / Share (logo)  hazard lights (both turn signals) (PlayStation: Create)   Share / View button  hazard lights
- *   RB / R1             siren (police car)             R2 / L2 buttons  siren (police car)
+ *   RB / R1             siren (police car) / radio      R2 / L2 buttons  siren (police car) / radio
  *                                                      LSB / RSB        turn signal left / right
  */
 
@@ -44,7 +44,7 @@ export interface PadState {
   blinkRight: boolean;
   /** Hazard lights on / off (Capture / Share button; one-shot). */
   hazard: boolean;
-  /** Siren on/off (police car): RB / R1, or wheel button R2/L2 (one-shot). */
+  /** Siren on/off (police car), in other cars the next radio station: RB / R1, or wheel button R2/L2 (one-shot). */
   siren: boolean;
   /** Horn button held down right now (the horn sounds as long as it is held). */
   hornHeld: boolean;

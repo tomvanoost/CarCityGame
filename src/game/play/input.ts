@@ -17,6 +17,7 @@ export class Input {
   /** Second action (B, or the horn button X / □ while walking): e.g. brush an animal. */
   private altQueued = false;
   private sirenQueued = false;
+  private radioQueued = false;
   private blinkQueued: 'left' | 'right' | 'both' | null = null;
   private viewQueued = false;
   private lookDX = 0;
@@ -43,6 +44,7 @@ export class Input {
       if (!e.repeat && (k === 'Digit1' || k === 'Numpad1')) this.blinkQueued = 'left';
       if (!e.repeat && (k === 'Digit2' || k === 'Numpad2')) this.blinkQueued = 'right';
       if (!e.repeat && (k === 'Digit3' || k === 'Numpad3')) this.blinkQueued = 'both'; // hazard lights
+      if (!e.repeat && (k === 'Digit4' || k === 'Numpad4')) this.radioQueued = true; // car radio
       this.keys.add(k);
       if (k.startsWith('Arrow') || k === 'Space') e.preventDefault();
     } else this.keys.delete(k);
@@ -105,6 +107,7 @@ export class Input {
   queueHorn() { this.hornQueued = true; }
   takeAlt() { const a = this.altQueued; this.altQueued = false; return a; }
   queueSiren() { this.sirenQueued = true; }
+  queueRadio() { this.radioQueued = true; }
   queueBlink(side: 'left' | 'right' | 'both') { this.blinkQueued = side; }
   queueView() { this.viewQueued = true; }
   /** Camera view switch pressed (F2, View / Create / Capture, 🎥): once per press. */
@@ -113,6 +116,7 @@ export class Input {
   takeBlink() { const b = this.blinkQueued; this.blinkQueued = null; return b; }
   /** Siren switch pressed (R, 🚨 button, controller RB / R1): true once per press. */
   takeSiren() { const s = this.sirenQueued; this.sirenQueued = false; return s; }
+  takeRadio() { const s = this.radioQueued; this.radioQueued = false; return s; }
   queueInteract() { this.interactQueued = true; }
   addLook(dx: number, dy: number) { this.lookDX += dx; this.lookDY += dy; }
 

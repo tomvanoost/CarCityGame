@@ -80,6 +80,7 @@ import { NIGHT } from '../city/materials';
 import { Fireflies } from '../world/fireflies';
 import { Leaves } from '../world/leaves';
 import { sounds } from './sounds';
+import { Radio, type StationId } from './radio';
 
 export type Mode = 'driving' | 'walking';
 
@@ -143,6 +144,8 @@ export interface GameState {
   siren: boolean;
   /** Looking through the binoculars at a bird (the HUD shows the round view and its name). */
   binoc: { kind: BirdKind; fresh: boolean; seen: number } | null;
+  /** 📻 The car radio station that is on (null = off). */
+  radio: StationId | null;
 }
 
 /** Everything the minimap / big map needs to draw. */
@@ -339,6 +342,8 @@ export class Game {
   /** Police car: flashing lights on its roof, and whether the siren is on. */
   private sirenLights?: SirenLights;
   private sirenOn = false;
+  /** 📻 Car radio (off by default; plays only while driving). */
+  private radio = new Radio();
   /** Turn signals (1 / 2, d-pad left / right); they switch off by themselves after the turn. */
   private signals?: TurnSignals;
   private blinkTurned = 0;
@@ -2126,7 +2131,10 @@ export class Game {
     } else if (!honk && this.honking) sounds.hornStop();
     this.honking = honk;
     // R / 🚨 / controller RB: siren on or off (police car only).
-    if (this.input.takeSiren() && this.mode === 'driving' && !this.paused && v.spec.siren) this.setSiren(!this.sirenOn);
+    // In other cars the same button (R / controller RB) changes the radio station.
+    if (this.input.takeSiren() && this.mode === 'driving' && !this.paused) { if (v.spec.siren) this.setSiren(!this.sirenOn); else this.radio.next(); }
+    if (this.input.takeRadio() && this.mode === 'driving' && !this.paused) this.radio.next();
+    this.radio.setOn(this.mode === 'driving' && !this.paused && !document.hidden);
     this.sirenLights?.update(dt);
     // Turn signals: same side again = off, other side = switch; off by itself once the turn is made.
     const blink = this.input.takeBlink();
@@ -2368,6 +2376,7 @@ export class Game {
       police: this.mode === 'driving' && !!v.spec.siren,
       siren: this.sirenOn,
       binoc: this.binoc ? { kind: this.binoc.kind, fresh: this.binoc.fresh, seen: p.birdsSeen.length } : null,
+      radio: this.radio.id,
     };
     const key = JSON.stringify(state);
     if (key !== this.lastState) {
@@ -2403,6 +2412,7 @@ export class Game {
     sounds.stopEngine();
     sounds.sirenOff();
     sounds.hornStop();
+    this.radio.dispose();
     this.sirenLights?.dispose();
     this.signals?.dispose();
     this.offPlayers?.();

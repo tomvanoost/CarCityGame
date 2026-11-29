@@ -205,7 +205,11 @@ export const gameScreen: Screen = (root, nav) => {
   // Hazard lights (both turn signals): ⚠️ next to the fuel bar (or 3, or the Capture / Share button).
   const hazardBtn = h('button', { class: 'hazard-btn', 'aria-label': t('hazardLights'), title: `${t('hazardLights')} (3)` }, '⚠️');
   hazardBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sounds.unlock(); input.queueBlink('both'); });
-  const dash = h('div', { class: 'dash' }, h('div', { class: 'dash-row' }, blinkL, speed, blinkR), h('div', { class: 'dash-row fuel-row' }, fuel, hazardBtn));
+  // 📻 Car radio: each tap goes to the next station (off → 3 stations → off; also 4, or R / RB in cars without a siren).
+  const radioBtn = h('button', { class: 'hazard-btn radio-btn', 'aria-label': t('radio'), title: `${t('radio')} (4)` }, '📻');
+  radioBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sounds.unlock(); input.queueRadio(); });
+  let radioShown: string | null = null;
+  const dash = h('div', { class: 'dash' }, h('div', { class: 'dash-row' }, blinkL, speed, blinkR), h('div', { class: 'dash-row fuel-row' }, radioBtn, fuel, hazardBtn));
   const action = h('button', { class: 'action-btn' });
   const actionLabel = h('span', {});
   const actionKey = h('kbd', {}, 'E');
@@ -248,7 +252,7 @@ export const gameScreen: Screen = (root, nav) => {
   root.append(canvas, binocView, binocName, touch.drive, touch.walk, dash, yieldBubble, jobCard, countEl, ctxBtn, ctxAlt, action, hornBtn, sirenBtn, hint, popups, back, speedBtn, money, clockEl, speedPop, tabletBtn, soundBtn, eveningBtn, viewBtn, photoBtn, photoBar, flash, mirrorFrame, mirrorFrameR, mapWrap, panel, mapOverlay, loading);
 
   let tutorialOpen = false;
-  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null };
+  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null, radio: null };
   const render = () => {
     const driving = state.mode === 'driving';
     if (!speedPop.hidden) showLimit(state.maxSpeed); else speedBtn.lastElementChild!.textContent = state.maxSpeed && state.maxSpeed < state.topSpeed ? String(state.maxSpeed) : 'MAX';
@@ -278,6 +282,11 @@ export const gameScreen: Screen = (root, nav) => {
     blinkL.classList.toggle('on', state.blinker === 'left' || state.blinker === 'both');
     blinkR.classList.toggle('on', state.blinker === 'right' || state.blinker === 'both');
     hazardBtn.classList.toggle('on', state.blinker === 'both');
+    radioBtn.classList.toggle('on', !!state.radio);
+    if (state.radio !== radioShown) {
+      if (driving) toast(state.radio ? `📻 ${t(`station_${state.radio}` as TKey)}` : `📻 ${t('radioOff')}`);
+      radioShown = state.radio;
+    }
     sirenBtn.classList.toggle('on', state.siren);
     speed.firstElementChild!.textContent = String(state.kmh);
     fuelFill.style.width = `${Math.max(3, state.fuel * 100)}%`;

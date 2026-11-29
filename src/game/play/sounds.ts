@@ -494,6 +494,9 @@ class Sounds {
     this.tone(ctx, 'triangle', 420, t, 0.05, 0.06, 200);
   }
 
+  /** The audio context and the main volume (for the car radio), once audio is unlocked. */
+  output() { return this.ctx && this.master ? { ctx: this.ctx, dest: this.master as AudioNode } : null; }
+
   /** Engine off (leaving the game screen, pause, hidden tab). */
   stopEngine() {
     if (this.ctx && this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);

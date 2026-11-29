@@ -568,6 +568,8 @@ button, input { font: inherit; color: inherit; }
 .fuel-row .fuel { flex: 1; }
 .hazard-btn { width: 34px; height: 30px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); font-size: 17px; cursor: pointer; padding: 0; line-height: 1; filter: grayscale(.6); pointer-events: auto; touch-action: none; }
 .hazard-btn.on { background: #e5484d; filter: none; animation: blink-arrow .7s steps(1) infinite; }
+.radio-btn.on { background: #3b82f6; animation: radio-pulse 1s ease-in-out infinite; }
+@keyframes radio-pulse { 50% { transform: scale(1.08); } }
 
 /* 📚 Library quiz: a big picture, the question and three big answer buttons. */
 .quiz-card { text-align: center; }
