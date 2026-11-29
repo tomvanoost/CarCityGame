@@ -76,6 +76,8 @@ export interface PlayerProfile {
   treasureFound: number;
   /** Library quiz: the day ("YYYY-MM-DD") and the questions answered right that day (each pays once a day). */
   quizDay: string;
+  /** The day you won the kite contest (YYYY-MM-DD style key from library.today()). */
+  kiteDay: string;
   quizRight: number[];
   /** Dents per vehicle (from bumping into cars); the garage repairs them. */
   vehicleDents: Record<string, import('../game/vehicles/dents').Dent[]>;

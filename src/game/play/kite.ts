@@ -8,6 +8,8 @@ export const KITE_PRICE = 15;
 export const KITE_FRONT = { x: FLOAT_STAND.x + 3.4, z: FLOAT_STAND.z };
 /** Seconds the kite must stay up (high enough) in one go for the sticker. */
 export const KITE_STICKER_TIME = 60;
+/** Daily kite contest (beach or park): keep it up this many seconds in one go, for this prize. */
+export const KITE_CONTEST_TIME = 30, KITE_CONTEST_PRIZE = 40;
 /** Flying high enough to count as "up". */
 const UP_HEIGHT = 5;
 
@@ -76,6 +78,9 @@ export class Kite {
    * Every frame. flying = you have a kite and walk on the beach; hand = where you hold the string;
    * speed = how fast you go (m/s). Returns true once it has been up long enough for the sticker.
    */
+  /** Seconds the kite has been up in one go (back to 0 when it comes down low). */
+  get upSeconds() { return this.upTime; }
+
   update(dt: number, flying: boolean, hand: THREE.Vector3, speed: number): boolean {
     this.time += dt;
     if (!flying) {

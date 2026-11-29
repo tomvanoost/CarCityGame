@@ -36,7 +36,7 @@ import { FunFair, RIDE_PRICE, type RideKind as FairRide } from './funFair';
 import { BALLOON_FRONT, BALLOON_PRICE, Balloon } from './balloon';
 import { BOAT_FRONT, BOAT_PRICE, Boat } from './boat';
 import { SkatePark } from './skatePark';
-import { KITE_FRONT, KITE_PRICE, Kite, onBeach } from './kite';
+import { KITE_CONTEST_PRIZE, KITE_CONTEST_TIME, KITE_FRONT, KITE_PRICE, Kite, onBeach } from './kite';
 import { CROPS, Garden, HARVEST, cropOf, growth, type CropId } from './garden';
 import { SANDBOARD_END, SANDBOARD_FRONT, SANDBOARD_PRICE, SANDBOARD_TOP, Sandboard } from './sandboard';
 import { FIREWORKS_FRONT, FIREWORKS_PRICE, FIREWORKS_STAND, Fireworks } from './fireworks';
@@ -151,6 +151,8 @@ export interface GameState {
   siren: boolean;
   /** Looking through the binoculars at a bird (the HUD shows the round view and its name). */
   binoc: { kind: BirdKind; fresh: boolean; seen: number } | null;
+  /** 🪁 Daily kite contest while your kite flies (seconds up in one go, of the goal), null when not on. */
+  kite: { t: number; goal: number; prize: number } | null;
   /** 📻 The car radio station that is on (null = off). */
   radio: StationId | null;
 }
@@ -178,7 +180,7 @@ export interface GameEvents {
   onReady(): void;
   onState(state: GameState): void;
   /** Money earned (shown as a big "+€" popup). */
-  onMoney(amount: number, reason: 'job' | 'daily' | 'apartment' | 'fuel' | 'wash' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'furniture' | 'funFair' | 'mission' | 'coin' | 'race' | 'fish' | 'bakery' | 'farm' | 'balloon' | 'fireworks' | 'beach' | 'treasure' | 'sandboard' | 'quiz' | 'boat' | 'garden'): void;
+  onMoney(amount: number, reason: 'job' | 'daily' | 'apartment' | 'fuel' | 'wash' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'furniture' | 'funFair' | 'mission' | 'coin' | 'race' | 'fish' | 'bakery' | 'farm' | 'balloon' | 'fireworks' | 'beach' | 'treasure' | 'sandboard' | 'quiz' | 'boat' | 'garden' | 'kite'): void;
   /** A daily mission is finished (its reward was paid). */
   onMission?(m: Mission): void;
   /** Coin hunt: a coin was found (found = how many you have now). */
@@ -200,7 +202,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -261,6 +263,8 @@ export class Game {
   private kite?: Kite;
   private garden?: Garden;
   private kiteAwarded = false;
+  /** The daily kite contest is on (your kite flies and you haven't won it today). */
+  private kiteContest = false;
   private sandboardAnim: 'walk' | 'slide' | null = null;
   private turnLines?: THREE.Mesh;
   private chest?: TreasureChest;
@@ -2325,12 +2329,27 @@ export class Game {
       const g = this.profile.garden;
       this.garden.update(g?.crop ?? null, g ? growth(g.crop, g.at) : 0);
     }
-    // Kite: flies while you walk on the beach (not swimming, not on a ride); a minute up = sticker.
+    // Kite: flies while you walk on the beach or in the park (not swimming, not on a ride); a minute up = sticker.
+    // Daily contest: keep it up 30 s in one go (it comes down when you stand still) = EUR 40, once a day.
     if (this.kite && this.player && this.avatar) {
-      const pl = this.player;
-      const flying = this.profile.kite && this.mode === 'walking' && !this.ride && !pl.swimming && onBeach(pl.x, pl.z);
+      const pl = this.player, r = this.city.layout.park.rect;
+      const inPark = pl.x > r.x0 && pl.x < r.x1 && pl.z > r.z0 && pl.z < r.z1;
+      const flying = this.profile.kite && this.mode === 'walking' && !this.ride && !pl.swimming && (onBeach(pl.x, pl.z) || inPark);
       const hand = new THREE.Vector3(pl.x + Math.cos(pl.heading) * 0.3, pl.y + 1.15, pl.z - Math.sin(pl.heading) * 0.3);
       if (this.kite.update(dt, flying, hand, pl.speed) && !this.kiteAwarded) { this.kiteAwarded = true; awardSticker('kite'); }
+      const contest = flying && this.profile.kiteDay !== today();
+      if (contest && !this.kiteContest) this.events.onMessage('kiteContestStart');
+      this.kiteContest = contest;
+      if (contest && this.kite.upSeconds >= KITE_CONTEST_TIME) {
+        const p = this.profile, money = p.money + KITE_CONTEST_PRIZE;
+        setProfile({ ...p, money, kiteDay: today() });
+        void updateProfile({ money, kiteDay: today() });
+        this.events.onMoney(KITE_CONTEST_PRIZE, 'kite');
+        this.events.onMessage('kiteWon');
+        sounds.coin();
+        awardSticker('kiteChamp');
+        this.kiteContest = false;
+      }
     }
     if (this.farm && Math.hypot(this.focus.x - PETTING.x, this.focus.z - PETTING.z) < 400) this.farm.update(dt);
     this.coins?.update(dt, this.ride ? null : pos, this.mode === 'driving' ? 3.5 : 2);
@@ -2435,6 +2454,7 @@ export class Game {
       siren: this.sirenOn,
       binoc: this.binoc ? { kind: this.binoc.kind, fresh: this.binoc.fresh, seen: p.birdsSeen.length } : null,
       radio: this.radio.id,
+      kite: this.kiteContest ? { t: Math.floor(this.kite?.upSeconds ?? 0), goal: KITE_CONTEST_TIME, prize: KITE_CONTEST_PRIZE } : null,
     };
     if (!sameState(state, this.lastState)) {
       this.lastState = state;

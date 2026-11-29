@@ -23,14 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Kite flying contest** (feature): in the park, a small daily challenge: keep your kite up for
-  30 seconds without it touching the ground; a 🪁 sticker and €40; NL + EN.
-
 - [ ] **Lighter shop panels** (performance): the paint shop / pet shop panels rebuild all their DOM on every
   tap; measure how long opening and tapping takes and only update what changed (keep scroll position too).
 
 - [ ] **Morning mist over the lake** (graphics): between 5:00 and 9:00 a few large soft mist sheets lie low
   over the lake and the park pond and slowly drift and fade as the sun comes up (a handful of transparent
   planes, one draw call).
+
+- [ ] **Car wash bubbles** (feature): in the car wash, a 🫧 button sprays extra soap bubbles over your car
+  (free, just for fun), and the brushes spin faster; NL + EN.
 
 (Add new ideas here, in order, for the next runs.)

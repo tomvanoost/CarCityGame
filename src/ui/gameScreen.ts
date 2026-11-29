@@ -256,7 +256,7 @@ export const gameScreen: Screen = (root, nav) => {
   root.append(canvas, binocView, binocName, touch.drive, touch.walk, dash, yieldBubble, jobCard, countEl, ctxBtn, ctxAlt, action, hornBtn, sirenBtn, hint, popups, back, speedBtn, money, clockEl, speedPop, tabletBtn, soundBtn, eveningBtn, viewBtn, photoBtn, photoBar, flash, mirrorFrame, mirrorFrameR, mapWrap, panel, mapOverlay, loading);
 
   let tutorialOpen = false;
-  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null, radio: null };
+  let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null, radio: null, kite: null };
   /**
    * The parts of the HUD that change all the time while driving (speed, fuel, clock). When only
    * these changed, just they are updated instead of the whole HUD (render), and only if their text
@@ -362,7 +362,7 @@ export const gameScreen: Screen = (root, nav) => {
       ctxBtn.classList.toggle('alert', c.kind === 'fishReel' && c.bite);
     }
     // Job card: what to do and how far.
-    jobCard.hidden = !state.job && !state.dest;
+    jobCard.hidden = !state.job && !state.dest && !state.kite;
     if (!state.job && state.dest) {
       const cancel = h('button', { class: 'job-cancel', 'aria-label': t('stopNav') }, '✕');
       cancel.addEventListener('click', () => game.setDestination(null));
@@ -386,6 +386,11 @@ export const gameScreen: Screen = (root, nav) => {
       if (j.timeLeft !== undefined) {
         jobCard.append(h('span', { class: `job-timer ${j.timeLeft > 0 ? '' : 'cold'}`, title: j.timeLeft > 0 ? t('pizzaWarm') : t('pizzaCold') }, j.timeLeft > 0 ? `🔥 ${j.timeLeft} s` : '❄️'));
       }
+    } else if (state.kite && !state.dest) {
+      // Daily kite contest: seconds up in one go, of 30.
+      const k = state.kite;
+      jobCard.replaceChildren(h('span', { class: 'job-icon' }, '🪁'), h('span', { class: 'job-text' }, t('kiteContest')),
+        h('b', {}, `${k.t} / ${k.goal} s`), h('span', { class: 'job-reward' }, euro(k.prize)));
     }
   };
 
@@ -428,7 +433,7 @@ export const gameScreen: Screen = (root, nav) => {
       }
       if (gaugesOnly) renderGauges(); else render();
     },
-    onMoney: (amount, reason) => popup(amount, t(reason === 'job' ? 'jobDone' : reason === 'daily' ? 'dailyBonus' : reason === 'apartment' ? 'apartmentBought' : reason === 'wash' ? 'carWash' : reason === 'iceCream' ? 'iceCreamShop' : reason === 'supermarket' ? 'supermarket' : reason === 'petShop' ? 'petShop' : reason === 'paintShop' ? 'paintShop' : reason === 'furniture' ? 'furnitureShop' : reason === 'funFair' ? 'funFair' : reason === 'mission' ? 'missionDone' : reason === 'coin' ? 'coinFound' : reason === 'race' ? 'raceFinish' : reason === 'fish' ? 'fishShort' : reason === 'bakery' ? 'bakery' : reason === 'farm' ? 'pettingFarm' : reason === 'balloon' ? 'rideBalloon' : reason === 'fireworks' ? 'fireworks' : reason === 'beach' ? 'buyFloat' : reason === 'treasure' ? 'treasureFound' : reason === 'sandboard' ? 'rideSandboard' : reason === 'quiz' ? 'quizRight' : reason === 'boat' ? 'rideBoat' : reason === 'garden' ? 'gardenTitle' : 'refuel')),
+    onMoney: (amount, reason) => popup(amount, t(reason === 'job' ? 'jobDone' : reason === 'daily' ? 'dailyBonus' : reason === 'apartment' ? 'apartmentBought' : reason === 'wash' ? 'carWash' : reason === 'iceCream' ? 'iceCreamShop' : reason === 'supermarket' ? 'supermarket' : reason === 'petShop' ? 'petShop' : reason === 'paintShop' ? 'paintShop' : reason === 'furniture' ? 'furnitureShop' : reason === 'funFair' ? 'funFair' : reason === 'mission' ? 'missionDone' : reason === 'coin' ? 'coinFound' : reason === 'race' ? 'raceFinish' : reason === 'fish' ? 'fishShort' : reason === 'bakery' ? 'bakery' : reason === 'farm' ? 'pettingFarm' : reason === 'balloon' ? 'rideBalloon' : reason === 'fireworks' ? 'fireworks' : reason === 'beach' ? 'buyFloat' : reason === 'treasure' ? 'treasureFound' : reason === 'sandboard' ? 'rideSandboard' : reason === 'quiz' ? 'quizRight' : reason === 'boat' ? 'rideBoat' : reason === 'garden' ? 'gardenTitle' : reason === 'kite' ? 'kiteContest' : 'refuel')),
     onJobStart: (job) => toast(job.kind === 'delivery' ? t('pickedPackage') : job.kind === 'pizza' ? t('pickedPizza') : job.kind === 'bus' ? t('busStart') : job.kind === 'post' ? t('postStart') : t('pickedPassenger')),
     onFed: (a) => toast(`${ANIMAL_EMOJI[a]} ${t(`fed_${a}` as TKey)}`),
     onBusStop: (n, total) => toast(`🚌 ${t('busHopOn')} ${n}/${total}`),
