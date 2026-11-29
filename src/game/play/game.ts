@@ -22,6 +22,7 @@ import { Navigator } from './navigation';
 import { Pedestrians } from './pedestrians';
 import { BIRD_KINDS, Wildlife, type BirdKind } from './wildlife';
 import { MAX_BASKETS, PICNIC_PRICE, Picnic } from './picnic';
+import { Treehouse } from './treehouse';
 import { PLANE_STICKER_M, PaperPlane } from './paperPlane';
 import { HUNT_BONUS, HUNT_COIN_REWARD, TeamHunt, parseHunt } from './teamHunt';
 import { CarWash, WASH_PRICE, WASH_TIME } from './carWash';
@@ -91,7 +92,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -204,7 +205,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -247,6 +248,10 @@ export class Game {
   /** Exhaust puffs and breath on cold mornings. */
   private vapour = new Vapour();
   private lastThrottle = 0;
+  /** The treehouse in the park, and the lookout view while you're up in it (which way you look). */
+  private treehouse?: Treehouse;
+  private treeUp: { yaw: number; pitch: number } | null = null;
+  private treeSave = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   /** Little sun sparkles on top of your car. */
   private glints?: Glints;
   /** Whether your avatar casts a shadow now (not while sitting inside a car). */
@@ -483,6 +488,8 @@ export class Game {
     this.scene.add(this.wildlife.group);
     this.picnic = new Picnic(city.layout, this.wildlife);
     this.scene.add(this.picnic.group);
+    this.treehouse = new Treehouse(city.layout);
+    this.scene.add(this.treehouse.group);
     this.scene.add(this.plane.mesh);
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
@@ -639,6 +646,7 @@ export class Game {
     add(this.library?.group, L.pois.library.x, L.pois.library.z, 15);
     add(this.bakery?.group, L.pois.bakery.x, L.pois.bakery.z, 15);
     add(this.garden?.group, L.pois.home.garden.x, L.pois.home.garden.z, 8);
+    add(this.treehouse?.group, this.treehouse?.ladder.x ?? 0, this.treehouse?.ladder.z ?? 0, 10, undefined, 300);
     for (const sign of this.highwaySigns?.group.children ?? []) add(sign, sign.position.x, sign.position.z, 5);
     // In the city, buildings hide things sooner: the fun fair only within ~300 m (unless you're on a ride).
     const fw = L.pois.funFair.wheel;
@@ -1655,6 +1663,9 @@ export class Game {
     if (this.picnic && Math.hypot(p.x - this.picnic.spot.x, p.z - this.picnic.spot.z) < 2.8) {
       return this.profile.picnicBaskets > 0 ? { kind: 'ride', ride: 'picnic', price: 0 } : { kind: 'picnicNeed' };
     }
+    // Treehouse: at the foot of the ladder (or up in it: climb down).
+    const th = this.treehouse;
+    if (th && (this.treeUp || Math.hypot(p.x - th.ladder.x, p.z - th.ladder.z) < 2)) return { kind: 'treehouse', up: !!this.treeUp };
     // Binoculars: anywhere on the edge of the park pond.
     const pd = L.park.pond;
     if (this.binoc || Math.max(Math.abs(p.x - pd.x), Math.abs(p.z - pd.z)) < pd.r + 6) return { kind: 'binoculars', looking: !!this.binoc };
@@ -1808,6 +1819,12 @@ export class Game {
         break;
       case 'binoculars':
         this.lookAtBird();
+        break;
+      case 'treehouse':
+        if (this.treeUp) { this.treeUp = null; break; }
+        this.treeUp = { yaw: this.treehouse!.face, pitch: -0.12 };
+        this.events.onMessage('treehouseUp');
+        awardSticker('treehouse');
         break;
       case 'fish':
         this.startFishing();
@@ -2051,6 +2068,22 @@ export class Game {
   /** Second button (petting farm: brush the animal). */
   pressBrush() { this.pendingBrush = true; }
 
+  /**
+   * Up in the treehouse: the camera looks out from the hut (turn it by dragging / the right stick).
+   * Returns true when the camera was moved for this frame (it is put back after rendering).
+   */
+  private treeView(): boolean {
+    const u = this.treeUp, th = this.treehouse;
+    if (!u || !th) return false;
+    if (this.mode !== 'walking' || this.photo) { this.treeUp = null; return false; }
+    const cam = this.camera;
+    this.treeSave.pos.copy(cam.position); this.treeSave.quat.copy(cam.quaternion);
+    cam.position.copy(th.eye);
+    const cp = Math.cos(u.pitch);
+    cam.lookAt(th.eye.x + Math.sin(u.yaw) * cp, th.eye.y + Math.sin(u.pitch), th.eye.z + Math.cos(u.yaw) * cp);
+    return true;
+  }
+
   /** Look through the binoculars at a bird by the pond (a new kind first); press again for another one. */
   private lookAtBird() {
     if (!this.wildlife || !this.player || this.mode !== 'walking') return;
@@ -2161,6 +2194,10 @@ export class Game {
       // First person on foot: look freely (walking goes the way you look).
       this.follow.yaw -= look.dx * 0.005;
       this.fpPitch = THREE.MathUtils.clamp(this.fpPitch - look.dy * 0.004, -1.35, 1.35);
+    } else if (this.treeUp) {
+      // In the treehouse: look around from the hut.
+      this.treeUp.yaw -= look.dx * 0.005;
+      this.treeUp.pitch = THREE.MathUtils.clamp(this.treeUp.pitch - look.dy * 0.004, -0.9, 0.5);
     } else this.follow.look(look.dx, look.dy);
     const jump = this.input.takeJump();
     const v = this.vehicle;
@@ -2293,7 +2330,7 @@ export class Game {
         if (this.ride.t >= this.ride.dur) this.endRide();
       } else {
         const wx = this.player.x, wz = this.player.z;
-        if (!this.paused) this.player.update(dt, this.input.walk(), jump, this.follow.yaw, this.world);
+        if (!this.paused && !this.treeUp) this.player.update(dt, this.input.walk(), jump, this.follow.yaw, this.world);
         this.missionWalk += Math.min(1, Math.hypot(this.player.x - wx, this.player.z - wz));
         if (this.missionWalk >= 10) { this.mission('walk', this.missionWalk); this.missionWalk = 0; }
         this.focus.set(this.player.x, this.player.y + 1.4, this.player.z);
@@ -2325,7 +2362,7 @@ export class Game {
     }
     this.yieldTimer = v.yielding ? 1.2 : Math.max(0, this.yieldTimer - dt);
     // In the dashboard view your own driver is hidden, so you look over the real dashboard.
-    this.avatar.root.visible = !(this.cockpit && this.mode === 'driving') && !this.binoc && !this.firstPersonWalk(); // (first person / binoculars: you look from your own eyes)
+    this.avatar.root.visible = !(this.cockpit && this.mode === 'driving') && !this.binoc && !this.treeUp && !this.firstPersonWalk(); // (first person / binoculars / treehouse: you look from your own eyes)
     this.funFair?.update(dt);
     this.trafficLights?.update(dt);
     this.balloon?.update(dt);
@@ -2428,7 +2465,9 @@ export class Game {
     }
     this.scaler.update(dt);
     const binoc = this.binocView(dt);
+    const tree = this.treeView();
     this.renderer.render(this.scene, this.camera);
+    if (tree) { this.camera.position.copy(this.treeSave.pos); this.camera.quaternion.copy(this.treeSave.quat); }
     if (binoc) {
       const s = this.binocSave;
       this.camera.position.copy(s.pos); this.camera.quaternion.copy(s.quat); this.camera.fov = s.fov;
@@ -2539,6 +2578,7 @@ export class Game {
     this.fireflies?.dispose();
     this.leaves?.dispose();
     this.mist?.dispose();
+    this.treehouse?.dispose();
     this.glints?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();
