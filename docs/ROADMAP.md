@@ -23,13 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Autumn leaves and blossom** (graphics): now and then a few leaves drift down from the trees in the
-  park and along the avenues (one Points / instanced draw call near you); nothing heavy.
-
 - [ ] **Car radio** (feature): a 📻 button in the car with 3 cheerful stations (simple music loops made with
   the Web Audio synth, no downloads), off by default; NL + EN.
 
 - [ ] **Fewer state updates** (performance): the HUD state is stringified and compared every frame; send it
   only when something changed (dirty flags) and measure the CPU time saved.
+
+- [ ] **Puddle splashes** (graphics): driving through a puddle after the rain makes a small splash of drops
+  (a few instanced particles), only while the roads are wet.
 
 (Add new ideas here, in order, for the next runs.)
