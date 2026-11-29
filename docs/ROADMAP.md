@@ -23,13 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Sun glints on cars** (graphics): a small soft star-shaped sparkle now and then on the chrome / glass
-  of your car in the sun (a few sprites on the top highlights), only by day; must stay light.
-
 - [ ] **Treehouse in the park** (feature): a small treehouse with a ladder in the park; walk up and press the
   button to climb in and look out over the park (a nice camera view), with a 🌳 sticker; NL + EN.
 
 - [ ] **Lighter far towers** (performance): measure the downtown towers' triangles and draw calls from the
   A2 and the lake town, and use a simpler box version for towers more than ~600 m away; nothing may look worse.
+
+- [ ] **Puddle reflections of lamps at night** (graphics): after rain at night, the street lamps' light
+  shows as soft bright streaks in the puddles (in the road shader, using the lamp positions already known);
+  must stay light.
 
 (Add new ideas here, in order, for the next runs.)

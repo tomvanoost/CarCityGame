@@ -52,7 +52,8 @@ import { CHECKPOINTS, MEDAL_PRIZE, RaceTrack, medalFor, type Medal } from './rac
 import { BALLOON, BIG_DUNE, PETTING, RACE } from '../city/outskirts';
 import { BITE_TIME, FISH, FISH_SPOT, FLOAT, FishingJetty, randomFish, rodGeometry } from './fishing';
 import { missionDay, todaysMissions, type Mission, type MissionId } from '../missions';
-import { PLATE_PRICE, applyNeon, applyPlate, applyRims, applySpoiler, applyStripe } from '../vehicles/carStyle';
+import { PLATE_PRICE, applyNeon, applyPlate, applyRims, applySpoiler, applyStripe, glintSpots } from '../vehicles/carStyle';
+import { Glints } from '../world/glints';
 import { cleanPlate } from '../../services/textFilter';
 import { SNACKS, SNACK_TIME, SupermarketBuilding, chocolateGeometry, type SnackId } from './supermarket';
 import { FLAVORS, ICE_CREAM_PRICE, ICE_CREAM_TIME, IceCreamStand, coneGeometry, type Flavor } from './iceCream';
@@ -246,6 +247,8 @@ export class Game {
   /** Exhaust puffs and breath on cold mornings. */
   private vapour = new Vapour();
   private lastThrottle = 0;
+  /** Little sun sparkles on top of your car. */
+  private glints?: Glints;
   /** Whether your avatar casts a shadow now (not while sitting inside a car). */
   private avatarShadow = true;
   /** Empty tank: the speed the car is still rolling at (slowly going down). */
@@ -802,6 +805,10 @@ export class Game {
     applyNeon(v.car, this.profile.vehicleNeon[id] ?? '', v.isBike);
     applySpoiler(v.car, this.profile.vehicleSpoiler[id] ?? '', v.isBike);
     applyPlate(v.car, this.profile.plate, v.isBike);
+    // Sun glints on top of the car (found before the dents and the driver are added).
+    this.glints?.dispose();
+    this.glints = new Glints(glintSpots(v.car, v.isBike));
+    v.car.root.add(this.glints.points);
     for (const d of this.profile.vehicleDents[id] ?? []) addDentMesh(v.car.root, d);
     const wasSeated = this.mode === 'driving' && this.avatar?.root.parent === this.vehicle?.car.root;
     if (wasSeated) this.scene.add(this.avatar!.root);
@@ -2392,6 +2399,8 @@ export class Game {
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position);
+    // From the driver's seat you don't see your own roof.
+    this.glints?.update(dt, !(this.cockpit && this.mode === 'driving'), this.camera, this.renderer.domElement.height);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
     // Sitting inside a car your shadow falls inside the car's shadow: no extra shadow draw calls (on a
     // bike or scooter you're outside, so you keep your shadow).
@@ -2530,6 +2539,7 @@ export class Game {
     this.fireflies?.dispose();
     this.leaves?.dispose();
     this.mist?.dispose();
+    this.glints?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();
     this.plane.dispose();

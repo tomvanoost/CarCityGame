@@ -256,3 +256,23 @@ export function applyPlate(car: BuiltCar, text: string, isBike = false) {
   mesh.position.set(cx, hitY, hitZ - 0.012);
   car.root.add(mesh);
 }
+
+/**
+ * Spots for sun glints: a few high points on top of the car (front of the roof, the hood), found by
+ * casting rays down onto the body, in the car's own space. Empty for bikes.
+ */
+export function glintSpots(car: BuiltCar, isBike = false): THREE.Vector3[] {
+  if (isBike) return [];
+  const { box, meshes, restore } = localBox(car);
+  const len = box.max.z - box.min.z, w = box.max.x - box.min.x, cx = (box.min.x + box.max.x) / 2, top = box.max.y + 1;
+  const body = meshes.filter((m) => !m.userData.wheelPart);
+  const spots: THREE.Vector3[] = [];
+  // Roof front corners, roof middle, and the hood (the front is at +Z).
+  for (const [fx, fz] of [[-0.22, 0.12], [0.22, 0.12], [0, -0.05], [0.12, 0.36]]) {
+    ray.set(new THREE.Vector3(cx + fx * w, top, box.min.z + len * (0.5 + fz)), down);
+    const hit = ray.intersectObjects(body, false)[0];
+    if (hit && hit.point.y > box.min.y + (box.max.y - box.min.y) * 0.45) spots.push(hit.point.clone().add(new THREE.Vector3(0, 0.03, 0)));
+  }
+  restore();
+  return spots;
+}
