@@ -77,6 +77,7 @@ const FP_KEY = 'carcity.firstPerson2';
 function loadFirstPerson() { try { return localStorage.getItem(FP_KEY) !== '0'; } catch { return true; } }
 function saveFirstPerson(on: boolean) { try { localStorage.setItem(FP_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
 import { NIGHT } from '../city/materials';
+import { Fireflies } from '../world/fireflies';
 import { sounds } from './sounds';
 
 export type Mode = 'driving' | 'walking';
@@ -218,6 +219,8 @@ export class Game {
   wildlife?: Wildlife;
   /** Picnic blanket by the park pond. */
   picnic?: Picnic;
+  /** Fireflies over the park at night. */
+  private fireflies?: Fireflies;
   /** The paper plane from the library. */
   private plane = new PaperPlane();
   carWash?: CarWash;
@@ -444,6 +447,8 @@ export class Game {
     this.picnic = new Picnic(city.layout, this.wildlife);
     this.scene.add(this.picnic.group);
     this.scene.add(this.plane.mesh);
+    this.fireflies = new Fireflies(city.layout);
+    this.scene.add(this.fireflies.points);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2285,6 +2290,7 @@ export class Game {
     this.city.update(this.camera.position, dt);
     this.wildlife?.update(dt, this.camera.position, this.focus);
     this.picnic?.update(dt);
+    this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.updateHunt(dt, pos);
     if (this.world) {
       const flew = this.plane.update(dt, this.world);
@@ -2404,6 +2410,7 @@ export class Game {
     this.people?.dispose();
     this.wildlife?.dispose();
     this.picnic?.dispose();
+    this.fireflies?.dispose();
     this.plane.dispose();
     this.grass?.dispose();
     this.carWash?.dispose();
