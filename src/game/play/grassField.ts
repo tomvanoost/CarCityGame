@@ -163,6 +163,8 @@ export class GrassField {
     if (Math.abs(x) > edge || Math.abs(z) > edge) return isMeadow(x, z) && !this.blocked(x, z); // countryside (not desert, water, roads)
     if (isOnRoad(x, z)) return false;
     const L = this.layout;
+    // Never in the park pond (also not when it is frozen and its wall is open for skaters).
+    if (Math.hypot(x - L.park.pond.x, z - L.park.pond.z) < L.park.pond.r + 0.5) return false;
     const b = this.blocks.get(Math.floor((x + HALF_CITY) / BLOCK_SPACING) * 1000 + Math.floor((z + HALF_CITY) / BLOCK_SPACING));
     if (!b || !inRect(b.slab, x, z)) return false;
     if (!b.green || !inRect(b.lot, x, z, 0.25)) return false; // paved lot or sidewalk

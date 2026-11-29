@@ -19,6 +19,9 @@ export class Mist {
   readonly mesh: THREE.InstancedMesh;
   private mat: THREE.ShaderMaterial;
   private spots: { x: number; z: number; r: number }[];
+  /** The pond's sheets (the last 4) and their matrices, to hide them while the pond is frozen. */
+  private pondMats: THREE.Matrix4[] = [];
+  private pondHidden = false;
 
   constructor(layout: CityLayout) {
     const sheets: { x: number; y: number; z: number; w: number; d: number; rot: number }[] = [];
@@ -86,6 +89,7 @@ export class Mist {
       q.setFromAxisAngle(up, sh.rot);
       m.compose(new THREE.Vector3(sh.x, sh.y, sh.z), q, new THREE.Vector3(sh.w, 1, sh.d));
       this.mesh.setMatrixAt(i, m);
+      if (i >= sheets.length - 4) this.pondMats.push(m.clone());
     });
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
@@ -93,7 +97,14 @@ export class Mist {
   }
 
   /** Every frame: the game clock (minutes) and where the camera is. */
-  update(dt: number, clock: number, cam: THREE.Vector3) {
+  update(dt: number, clock: number, cam: THREE.Vector3, pondFrozen = false) {
+    // Frozen pond: no mist sheets over the ice (you want to see it).
+    if (pondFrozen !== this.pondHidden) {
+      this.pondHidden = pondFrozen;
+      const n = this.mesh.count, zero = new THREE.Matrix4().makeScale(0, 0, 0);
+      this.pondMats.forEach((m, k) => this.mesh.setMatrixAt(n - 4 + k, pondFrozen ? zero : m));
+      this.mesh.instanceMatrix.needsUpdate = true;
+    }
     const mist = morningMist(clock);
     const near = this.spots.some((p) => Math.hypot(cam.x - p.x, cam.z - p.z) < p.r);
     this.mesh.visible = mist > 0.01 && near;

@@ -109,6 +109,8 @@ export class Wildlife {
   private s = new THREE.Vector3(1, 1, 1);
   private center: { x: number; z: number };
   private pond: { x: number; z: number; r: number; y: number };
+  /** The pond is frozen: the ducks waddle on the ice instead of paddling. */
+  frozen = false;
 
   private parkRect: { x0: number; z0: number; x1: number; z1: number };
   /** Picnic: the ducks swim over to the shore near (x, z) for a while (seconds left, and the spot). */
@@ -239,7 +241,7 @@ export class Wildlife {
     // Ducks: mothers lead, ducklings follow in a row on the same loop, a bit behind.
     for (let f = 0; f < 2; f++) {
       const d = lured(this.duckAt(f, t), f === 0 ? 3 : 6);
-      const bob = Math.sin(t * 2.2 + f) * 0.012;
+      const bob = this.frozen ? 0.29 + Math.abs(Math.sin(t * 6 + f)) * 0.02 : Math.sin(t * 2.2 + f) * 0.012;
       this.put(this.moms, f, d.x, pd.y + bob, d.z, d.heading, Math.sin(t * 1.7 + f) * 0.05, 0, DUCK);
     }
     this.ducklings.forEach((k, i) => {
@@ -247,7 +249,7 @@ export class Wildlife {
       const delay = (0.55 * DUCK * k.lag) / Math.max(0.05, lead.speed); // in a neat row behind mom
       const d = lured(this.duckAt(k.family, t - delay), [0, 1, 2, 4, 5, 7, 8, 9][i] ?? i);
       const wiggle = Math.sin(t * 3 + i * 1.3) * 0.06;
-      this.put(this.kids, i, d.x + Math.cos(d.heading) * wiggle, pd.y + Math.sin(t * 3.1 + i) * 0.01, d.z - Math.sin(d.heading) * wiggle, d.heading + wiggle, 0, 0, DUCK);
+      this.put(this.kids, i, d.x + Math.cos(d.heading) * wiggle, pd.y + (this.frozen ? 0.29 + Math.abs(Math.sin(t * 7 + i)) * 0.02 : Math.sin(t * 3.1 + i) * 0.01), d.z - Math.sin(d.heading) * wiggle, d.heading + wiggle, 0, 0, DUCK);
     });
 
     // Ground birds: hop and peck; flutter to another spot when someone comes close.

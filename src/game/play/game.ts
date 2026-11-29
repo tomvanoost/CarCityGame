@@ -23,6 +23,7 @@ import { Pedestrians } from './pedestrians';
 import { BIRD_KINDS, Wildlife, type BirdKind } from './wildlife';
 import { MAX_BASKETS, PICNIC_PRICE, Picnic } from './picnic';
 import { Treehouse } from './treehouse';
+import { IcePond } from './icePond';
 import { PLANE_STICKER_M, PaperPlane } from './paperPlane';
 import { HUNT_BONUS, HUNT_COIN_REWARD, TeamHunt, parseHunt } from './teamHunt';
 import { CarWash, WASH_PRICE, WASH_TIME } from './carWash';
@@ -205,7 +206,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -251,6 +252,10 @@ export class Game {
   /** The treehouse in the park, and the lookout view while you're up in it (which way you look). */
   private treehouse?: Treehouse;
   private treeUp: { yaw: number; pitch: number } | null = null;
+  /** The park pond frozen on cold mornings (5:00-8:00): skate on it. */
+  private icePond?: IcePond;
+  private skateTime = 0;
+  private skateTold = false;
   private treeSave = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   /** Little sun sparkles on top of your car. */
   private glints?: Glints;
@@ -490,6 +495,8 @@ export class Game {
     this.scene.add(this.picnic.group);
     this.treehouse = new Treehouse(city.layout);
     this.scene.add(this.treehouse.group);
+    this.icePond = new IcePond(city.layout);
+    this.scene.add(this.icePond.mesh);
     this.scene.add(this.plane.mesh);
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
@@ -2442,8 +2449,19 @@ export class Game {
     this.picnic?.update(dt);
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
-    this.mist?.update(dt, this.clock, this.camera.position);
+    this.mist?.update(dt, this.clock, this.camera.position, this.icePond?.frozen);
     this.lamps?.update(dt);
+    // Frozen pond: walk onto it and you skate; 5 seconds of skating = the sticker.
+    if (this.icePond && this.player) {
+      this.icePond.update(this.clock);
+      if (this.wildlife) this.wildlife.frozen = this.icePond.frozen;
+      const pl = this.player;
+      const onIce = this.icePond.frozen && this.mode === 'walking' && this.icePond.inside(pl.x, pl.z);
+      if (onIce && !pl.onIce && !this.skateTold) { this.skateTold = true; this.events.onMessage('iceSkate'); }
+      pl.onIce = onIce;
+      this.skateTime = onIce && pl.speed > 1 ? this.skateTime + dt : onIce ? this.skateTime : 0;
+      if (this.skateTime > 5) awardSticker('iceSkater');
+    }
     // From the driver's seat you don't see your own roof.
     this.glints?.update(dt, !(this.cockpit && this.mode === 'driving'), this.camera, this.renderer.domElement.height);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
@@ -2587,6 +2605,7 @@ export class Game {
     this.leaves?.dispose();
     this.mist?.dispose();
     this.treehouse?.dispose();
+    this.icePond?.dispose();
     this.glints?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();

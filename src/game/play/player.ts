@@ -20,6 +20,10 @@ export class Player {
   speedBoost = 0;
   /** Swimming in the lake right now (slower, no jumping). */
   swimming = false;
+  /** Skating on the frozen pond: you glide (keep your speed, steer slowly). */
+  onIce = false;
+  private vx = 0;
+  private vz = 0;
   /** Has the rubber duck float: floats higher and swims faster. */
   hasFloat = false;
   jumpBoost = 0;
@@ -45,7 +49,28 @@ export class Player {
     this.jumpBoost = Math.max(0, this.jumpBoost - dt);
     const speed = (running ? RUN : WALK) * amount * (this.speedBoost > 0 ? 1.6 : 1);
     this.speed = amount > 0.05 ? speed : 0;
-    if (amount > 0.05) {
+    if (this.onIce) {
+      // Skating: pushing gives speed, and you keep gliding (very little friction), up to a fast skate.
+      if (amount > 0.05) {
+        const len = Math.hypot(dx, dz);
+        this.vx += (dx / len) * (running ? 7 : 4.5) * amount * dt;
+        this.vz += (dz / len) * (running ? 7 : 4.5) * amount * dt;
+      }
+      const fr = Math.exp(-dt * (amount > 0.05 ? 0.35 : 0.6));
+      this.vx *= fr; this.vz *= fr;
+      const v = Math.hypot(this.vx, this.vz), max = 7.5;
+      if (v > max) { this.vx *= max / v; this.vz *= max / v; }
+      this.speed = Math.min(max, v);
+      if (v > 0.3) {
+        const diff = Math.atan2(Math.sin(Math.atan2(this.vx, this.vz) - this.heading), Math.cos(Math.atan2(this.vx, this.vz) - this.heading));
+        this.heading += diff * Math.min(1, dt * 6);
+      }
+      world.resolveCircle(this.x + this.vx * dt, this.z + this.vz * dt, RADIUS, this.tmp, false, true);
+      // Bumping into the bank: lose that part of the speed.
+      if (Math.abs(this.tmp.x - (this.x + this.vx * dt)) > 1e-4) this.vx *= -0.3;
+      if (Math.abs(this.tmp.z - (this.z + this.vz * dt)) > 1e-4) this.vz *= -0.3;
+      this.x = this.tmp.x; this.z = this.tmp.z;
+    } else if (amount > 0.05) {
       const len = Math.hypot(dx, dz);
       dx /= len; dz /= len;
       const target = Math.atan2(dx, dz);
@@ -60,12 +85,14 @@ export class Player {
       this.x = this.tmp.x;
       this.z = this.tmp.z;
       if (isWater(this.x, this.z) && !inSwimZone(this.x, this.z)) { this.x = ox; this.z = oz; }
-    }
+      // Remember the walking speed: stepping onto the ice you glide on with it.
+      this.vx = dx * speed; this.vz = dz * speed;
+    } else { this.vx = 0; this.vz = 0; }
     // Gravity + jumping (also steps up onto curbs smoothly).
     // In the lake you sink in as it gets deeper (only head and shoulders stay above the water).
     const depth = swimDepth(this.x, this.z, this.hasFloat ? 0.75 : 1.05);
     this.swimming = depth > 0.55;
-    const gy = groundHeight(this.x, this.z) - depth;
+    const gy = groundHeight(this.x, this.z) - depth + (this.onIce ? 0.31 : 0);
     if (this.swimming) jump = false;
     if (jump && this.grounded) {
       this.vy = JUMP * (this.jumpBoost > 0 ? 1.45 : 1);
@@ -83,7 +110,7 @@ export class Player {
     }
     // Animation follows the movement.
     if (this.grounded && this.avatar.currentName !== 'Jump') {
-      this.avatar.play(amount < 0.05 ? 'Idle' : running ? 'Run' : 'Walk', { fade: 0.2 });
+      this.avatar.play(this.onIce ? (this.speed > 0.6 && amount > 0.05 ? 'Walk' : 'Idle') : amount < 0.05 ? 'Idle' : running ? 'Run' : 'Walk', { fade: 0.2 });
     }
     this.sync();
   }
