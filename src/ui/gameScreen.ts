@@ -3,6 +3,7 @@ import { SNACKS } from '../game/play/supermarket';
 import { PETS, getPet } from '../game/play/pets';
 import { FURNITURE } from '../game/furniture';
 import { EXTRA_PRICE, NEON_PRICE, PAINT_PRICE, SPOILER_PRICE } from '../game/play/paintShop';
+import { PLATE_PRICE } from '../game/vehicles/carStyle';
 import { PAINT_COLORS } from '../game/vehicles/catalog';
 import { EXTRA_PAINT, NEON_COLORS, RIM_COLORS, SPOILER_COLORS, STRIPE_COLORS } from '../game/vehicles/carStyle';
 import { isTouch } from '../engine/renderer';
@@ -741,6 +742,21 @@ export const gameScreen: Screen = (root, nav) => {
   };
 
   /** The paint shop: new paint, a roof stripe, rim colors for the car you're in. */
+  /** Paint shop: type your own number plate (max 6 letters / digits) and save it. */
+  function plateRow(current: string) {
+    const input = h('input', { class: 'plate-input', type: 'text', value: current, placeholder: t('platePlaceholder'), autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', 'aria-label': t('plateTitle') }) as HTMLInputElement;
+    input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
+    // Typing W A S D here must not drive the car.
+    for (const ev of ['keydown', 'keyup'] as const) input.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'keydown' && (e as KeyboardEvent).key === 'Enter') save(); });
+    const save = () => {
+      const r = game.setPlate(input.value);
+      if (r === 'rude') { toast(`🙈 ${t('plateRude')}`); input.value = ''; input.focus(); return; }
+      if (r === 'ok') { toast(input.value ? `🚗 ${t('plateDone')}` : `🚗 ${t('plateRemoved')}`); openPaintShop(); }
+    };
+    return h('div', { class: 'plate-row' }, input,
+      h('button', { class: 'btn btn-primary plate-save', onclick: save }, `✔ ${t('plateSave')} ${euro(PLATE_PRICE)}`));
+  }
+
   function openPaintShop() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
@@ -773,6 +789,9 @@ export const gameScreen: Screen = (root, nav) => {
       look.bike ? null : row('neon', NEON_COLORS, look.neon, NEON_PRICE),
       look.bike ? null : h('h3', {}, `🏎️ ${t('spoilerTitle')}`),
       look.bike ? null : row('spoiler', SPOILER_COLORS, look.spoiler, SPOILER_PRICE),
+      h('h3', {}, `🔤 ${t('plateTitle')}`),
+      plateRow(look.plate),
+      h('div', { class: 'try-hint' }, t('plateHint')),
       h('h3', {}, `📯 ${t('hornShop')}`),
       h('div', { class: 'horn-grid' }, ...HORNS.map((hn) => {
         const owned = hn.price === 0 || getProfile()!.horns.includes(hn.id);

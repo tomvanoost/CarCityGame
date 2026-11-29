@@ -194,3 +194,65 @@ export function applySpoiler(car: BuiltCar, color: string, isBike = false) {
   mesh.castShadow = true;
   car.root.add(mesh);
 }
+
+/** Number plate price in the paint shop (your own text on the back of the car). */
+export const PLATE_PRICE = 30;
+
+/** A yellow Dutch-style plate texture with the text (one small canvas, 256 x 56). */
+function plateTexture(text: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 56;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#1c1d20';
+  g.beginPath(); g.roundRect(0, 0, 256, 56, 8); g.fill();
+  g.fillStyle = '#f2c500';
+  g.beginPath(); g.roundRect(3, 3, 250, 50, 6); g.fill();
+  // The blue EU-style strip on the left (with a little yellow star ring).
+  g.fillStyle = '#1f4fbf';
+  g.beginPath(); g.roundRect(3, 3, 26, 50, [6, 0, 0, 6]); g.fill();
+  g.fillStyle = '#f2c500';
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.fillRect(16 + Math.cos(a) * 7 - 1, 20 + Math.sin(a) * 7 - 1, 2, 2); }
+  g.font = '700 11px Nunito, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('NL', 16, 46);
+  g.fillStyle = '#1c1d20';
+  g.font = '900 40px Nunito, Arial, sans-serif'; g.textBaseline = 'middle';
+  g.fillText(text, 142, 31, 210);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/**
+ * Your own number plate on the back of the car (and on scooters / motorbikes): a small plate with
+ * the text, put on the rear surface at the usual plate height (found by casting a ray at the
+ * back of the car). '' removes it, and the car keeps its own plate.
+ */
+export function applyPlate(car: BuiltCar, text: string, isBike = false) {
+  const old = car.root.getObjectByName('CCG_PLATE') as THREE.Mesh | undefined;
+  if (old) { old.removeFromParent(); old.geometry.dispose(); const m = old.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose(); }
+  if (!text) return;
+  const { box, meshes, restore } = localBox(car);
+  const h = box.max.y - box.min.y, cx = (box.min.x + box.max.x) / 2;
+  // Cars: about a third of the way up (the bumper / boot lid); bikes: higher, under the seat.
+  const heights = isBike ? [0.55, 0.5, 0.6, 0.45] : [0.33, 0.3, 0.38, 0.27, 0.42];
+  let hitY = 0, hitZ = Number.NaN;
+  for (const k of heights) {
+    const y = box.min.y + h * k;
+    ray.set(new THREE.Vector3(cx, y, box.min.z - 1), new THREE.Vector3(0, 0, 1));
+    const hit = ray.intersectObjects(meshes.filter((m) => !m.userData.wheelPart), false)[0];
+    if (hit && hit.point.z < box.min.z + (box.max.z - box.min.z) * 0.3) { hitY = y; hitZ = hit.point.z; break; }
+  }
+  restore();
+  if (!Number.isFinite(hitZ)) return;
+  // Bikes are open (spokes, bags): if the ray went deep inside, hang the plate at the very back.
+  if (isBike && hitZ > box.min.z + 0.2) hitZ = box.min.z + 0.02;
+  const w = isBike ? 0.24 : 0.52;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, w * 56 / 256),
+    new THREE.MeshStandardMaterial({ map: plateTexture(text), roughness: 0.4, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  );
+  mesh.name = 'CCG_PLATE';
+  mesh.rotation.y = Math.PI; // facing backwards (-Z)
+  mesh.position.set(cx, hitY, hitZ - 0.012);
+  car.root.add(mesh);
+}

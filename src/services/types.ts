@@ -30,6 +30,8 @@ export interface PlayerProfile {
   /** Garage extras per vehicle: underglow and spoiler color ('' = none). */
   vehicleNeon: Record<string, string>;
   vehicleSpoiler: Record<string, string>;
+  /** Your own number plate text on the back of your cars ('' = the car's own plate). */
+  plate: string;
   /** The first-time tutorial was shown (or skipped). */
   tutorialDone: boolean;
   /** Earned sticker ids (see game/stickers.ts). */

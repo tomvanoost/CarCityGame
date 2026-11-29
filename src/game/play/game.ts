@@ -52,7 +52,8 @@ import { CHECKPOINTS, MEDAL_PRIZE, RaceTrack, medalFor, type Medal } from './rac
 import { BALLOON, BIG_DUNE, PETTING, RACE } from '../city/outskirts';
 import { BITE_TIME, FISH, FISH_SPOT, FLOAT, FishingJetty, randomFish, rodGeometry } from './fishing';
 import { missionDay, todaysMissions, type Mission, type MissionId } from '../missions';
-import { applyNeon, applyRims, applySpoiler, applyStripe } from '../vehicles/carStyle';
+import { PLATE_PRICE, applyNeon, applyPlate, applyRims, applySpoiler, applyStripe } from '../vehicles/carStyle';
+import { cleanPlate } from '../../services/textFilter';
 import { SNACKS, SNACK_TIME, SupermarketBuilding, chocolateGeometry, type SnackId } from './supermarket';
 import { FLAVORS, ICE_CREAM_PRICE, ICE_CREAM_TIME, IceCreamStand, coneGeometry, type Flavor } from './iceCream';
 import { Garage, type GarageSpot } from './garage';
@@ -780,6 +781,7 @@ export class Game {
     applyRims(v.car, this.profile.vehicleRims[id] ?? '');
     applyNeon(v.car, this.profile.vehicleNeon[id] ?? '', v.isBike);
     applySpoiler(v.car, this.profile.vehicleSpoiler[id] ?? '', v.isBike);
+    applyPlate(v.car, this.profile.plate, v.isBike);
     for (const d of this.profile.vehicleDents[id] ?? []) addDentMesh(v.car.root, d);
     const wasSeated = this.mode === 'driving' && this.avatar?.root.parent === this.vehicle?.car.root;
     if (wasSeated) this.scene.add(this.avatar!.root);
@@ -1013,6 +1015,27 @@ export class Game {
     return true;
   }
 
+  /**
+   * Paint shop: your own number plate text on the back of your cars (all of them), EUR 30.
+   * Returns 'rude' when the word isn't allowed, 'money' when there isn't enough money.
+   */
+  setPlate(text: string): 'ok' | 'rude' | 'money' {
+    const v = this.vehicle, p = this.profile;
+    const typed = text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const plate = cleanPlate(typed);
+    if (typed && !plate) return 'rude';
+    if (plate === p.plate) return 'ok';
+    // Taking your plate off again is free.
+    const price = plate ? PLATE_PRICE : 0;
+    if (p.money < price) { this.events.onMessage('needMoney', price - p.money); return 'money'; }
+    const changes: Partial<PlayerProfile> = { plate, money: p.money - price };
+    setProfile({ ...p, ...changes });
+    void updateProfile(changes);
+    if (v) applyPlate(v.car, plate, v.isBike);
+    if (price) { this.events.onMoney(-price, 'paintShop'); sounds.coin(); }
+    return 'ok';
+  }
+
   /** The horn of the car you're in. */
   carHorn(): HornId {
     const id = this.vehicle ? this.profile.vehicleHorns[this.vehicle.spec.id] : undefined;
@@ -1047,7 +1070,7 @@ export class Game {
     const v = this.vehicle, p = this.profile;
     if (!v) return null;
     const id = v.spec.id;
-    return { neon: p.vehicleNeon[id] ?? '', spoiler: p.vehicleSpoiler[id] ?? '', dents: p.vehicleDents[id]?.length ?? 0, color: p.vehicleColors[id] ?? v.spec.color, stripe: p.vehicleStripes[id] ?? '', rims: p.vehicleRims[id] ?? '', paintable: SKETCHFAB_VEHICLES[id]?.paintable ?? true, bike: v.isBike };
+    return { neon: p.vehicleNeon[id] ?? '', spoiler: p.vehicleSpoiler[id] ?? '', dents: p.vehicleDents[id]?.length ?? 0, color: p.vehicleColors[id] ?? v.spec.color, stripe: p.vehicleStripes[id] ?? '', rims: p.vehicleRims[id] ?? '', paintable: SKETCHFAB_VEHICLES[id]?.paintable ?? true, bike: v.isBike, plate: p.plate };
   }
 
   /** Buy a piece of furniture for the apartment. False if there isn't enough money. */
@@ -1523,7 +1546,7 @@ export class Game {
       name: p.username, gender: p.gender, outfit: p.equipped.outfit, vehicle: v.spec.id,
       color: p.vehicleColors[v.spec.id] ?? v.spec.color, mode: this.mode,
       stripe: p.vehicleStripes[v.spec.id] ?? '', rims: p.vehicleRims[v.spec.id] ?? '',
-      neon: p.vehicleNeon[v.spec.id] ?? '', spoiler: p.vehicleSpoiler[v.spec.id] ?? '',
+      neon: p.vehicleNeon[v.spec.id] ?? '', spoiler: p.vehicleSpoiler[v.spec.id] ?? '', plate: p.plate,
       x: driving ? v.x : pl.x, z: driving ? v.z : pl.z, h: driving ? v.heading : pl.heading,
       v: driving ? v.speed : pl.speed, siren: this.sirenOn, blink: driving ? this.signals?.side ?? null : null,
       hunt: this.hunt?.share ?? '',

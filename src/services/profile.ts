@@ -1,3 +1,4 @@
+import { cleanPlate } from './textFilter';
 import { DEFAULT_VEHICLE, START_MONEY } from '../config';
 import { DEFAULT_OUTFIT } from '../game/avatar/clothes';
 import type { Gender, PlayerProfile } from './types';
@@ -25,6 +26,7 @@ export function newProfile(username: string, gender: Gender): PlayerProfile {
     vehicleRims: {},
     vehicleNeon: {},
     vehicleSpoiler: {},
+    plate: '',
     tutorialDone: false,
     stickers: [],
     deliveries: 0,
@@ -75,6 +77,7 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   if (!p.vehicleRims || typeof p.vehicleRims !== 'object') p.vehicleRims = {};
   if (!p.vehicleNeon || typeof p.vehicleNeon !== 'object') p.vehicleNeon = {};
   if (!p.vehicleSpoiler || typeof p.vehicleSpoiler !== 'object') p.vehicleSpoiler = {};
+  p.plate = typeof p.plate === 'string' ? cleanPlate(p.plate) : '';
   p.tutorialDone = p.tutorialDone === true;
   p.stickers = toArray(raw.stickers, []);
   p.deliveries = typeof p.deliveries === 'number' ? p.deliveries : 0;

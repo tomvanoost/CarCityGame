@@ -626,3 +626,11 @@ button, input { font: inherit; color: inherit; }
 .bigmap-holder { position: relative; }
 .map-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 8px; z-index: 1; }
 .map-zoom-btn { position: static; width: 52px; height: 52px; font-size: 24px; background: var(--card); box-shadow: var(--shadow); }
+
+/* Paint shop: your own number plate (looks like a yellow plate). */
+.plate-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.plate-input { flex: 1 1 160px; min-width: 0; height: 52px; padding: 0 14px 0 40px; border-radius: 10px; border: 3px solid #1c1d20;
+  background: linear-gradient(90deg, #1f4fbf 0 28px, #f2c500 28px); color: #1c1d20; font: 900 26px/1 Nunito, Arial, sans-serif;
+  letter-spacing: 3px; text-transform: uppercase; text-align: center; }
+.plate-input::placeholder { color: rgba(28, 29, 32, .35); letter-spacing: 1px; font-size: 18px; }
+.plate-save { height: 52px; white-space: nowrap; }

@@ -33,3 +33,12 @@ export function cleanText(text: string, maxLength = 80): string {
   s = s.split(/(\s+)/).map((w) => (w.trim() && isRude(w) ? '*'.repeat(Math.min(6, w.length)) : w)).join('');
   return s.replace(/\s+/g, ' ').trim().slice(0, maxLength);
 }
+
+/**
+ * Text for a number plate: capital letters and digits only, at most 6; '' when it is a rude word
+ * (also when it hides one, like with a 4 for an A).
+ */
+export function cleanPlate(text: string): string {
+  const s = text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  return s && !isRude(s) ? s : '';
+}
