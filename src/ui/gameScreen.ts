@@ -324,8 +324,9 @@ export const gameScreen: Screen = (root, nav) => {
     // Context button: refuel / go inside / buy apartment.
     const c = state.context;
     ctxBtn.hidden = !c;
-    ctxAlt.hidden = c?.kind !== 'feed';
+    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing));
     if (c?.kind === 'feed') ctxAlt.textContent = `🪮 ${t('brushAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.brush)}`;
+    if (c?.kind === 'wash' && state.washing) ctxAlt.textContent = `🫧 ${t('moreBubbles')}`;
     if (c) {
       ctxBtn.textContent = c.kind === 'refuel' ? (state.refueling ? `⛽ ${t('refueling')}` : `⛽ ${t('refuel')}`)
         : c.kind === 'wash' ? (state.washing ? `🫧 ${t('washing')}` : `🫧 ${t('wash')} ${euro(c.price)}`)

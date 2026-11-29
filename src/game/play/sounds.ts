@@ -346,6 +346,17 @@ class Sounds {
   }
 
   /** Bright coin "ching". */
+  /** 🫧 Car wash extra bubbles: a quick run of soft little "blub" pops going up. */
+  bubbles() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 7; i++) {
+      const f = 500 + Math.random() * 500 + i * 60;
+      this.tone(ctx, 'sine', f, t + i * 0.06 + Math.random() * 0.03, 0.08, 0.06, f * 1.8);
+    }
+  }
+
   coin() {
     const ctx = this.ready();
     if (!ctx) return;

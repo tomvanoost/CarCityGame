@@ -10,6 +10,10 @@ export const WASH_TIME = 4.5;
  * city mesh): three soft brush rollers that spin and sweep over the car while washing, and
  * foam bubbles that float up and pop. Two draw calls, only drawn near the gas station.
  */
+/** Bubble pool: 60 for the normal foam, the rest for the 🫧 extra bubbles. */
+const COUNT = 130;
+const WHITE = new THREE.Color('#ffffff'), TINT = new THREE.Color();
+
 export class CarWash {
   readonly group = new THREE.Group();
   readonly zone: { x0: number; z0: number; x1: number; z1: number };
@@ -42,10 +46,12 @@ export class CarWash {
     this.bubbles = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(0.16, 1),
       new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.75 }),
-      60,
+      COUNT,
     );
+    // Every bubble its own soft tint (white foam; the extra bubbles are rainbow colored).
+    for (let i = 0; i < COUNT; i++) this.bubbles.setColorAt(i, WHITE);
     for (const im of [this.brushes, this.bubbles]) { im.frustumCulled = false; this.group.add(im); }
-    for (let i = 0; i < 60; i++) this.bubbleState.push({ x: 0, y: 0, z: 0, vy: 0, life: 0, size: 0 });
+    for (let i = 0; i < COUNT; i++) this.bubbleState.push({ x: 0, y: 0, z: 0, vy: 0, life: 0, size: 0 });
     this.place(0);
   }
 
@@ -80,13 +86,14 @@ export class CarWash {
     const near = Math.hypot(camera.x - cx, camera.z - cz) < 140;
     this.group.visible = near;
     if (!near) return;
+    this.turbo = Math.max(0, this.turbo - dt);
     if (washing > 0) {
-      this.spin += dt * 9;
+      this.spin += dt * (this.turbo > 0 ? 22 : 9);
       // Sweep from the front to the back and back again during one wash.
       const p = 1 - washing / WASH_TIME;
       this.sweep = 0.5 - 0.5 * Math.cos(p * Math.PI * 2);
       // New bubbles around the car.
-      for (const b of this.bubbleState) {
+      for (const b of this.bubbleState.slice(0, 60)) {
         if (b.life > 0 || Math.random() > dt * 14) continue;
         b.x = car.x + (Math.random() - 0.5) * 3.6;
         b.z = car.z + (Math.random() - 0.5) * 2.2;
@@ -111,6 +118,25 @@ export class CarWash {
     });
     this.bubbles.instanceMatrix.needsUpdate = true;
   }
+
+  /** 🫧 Extra bubbles (free, while washing): a big rainbow burst over the car, and the brushes spin fast for a moment. */
+  burst(car: { x: number; z: number }) {
+    this.turbo = 3;
+    let n = 0;
+    this.bubbleState.forEach((b, i) => {
+      if (i < 60 || b.life > 0 || n >= 70) return;
+      n++;
+      b.x = car.x + (Math.random() - 0.5) * 4.4;
+      b.z = car.z + (Math.random() - 0.5) * 2.8;
+      b.y = this.y + 0.4 + Math.random() * 2.2;
+      b.vy = 0.6 + Math.random() * 1.1;
+      b.size = 0.8 + Math.random() * 1.8;
+      b.life = 1.6 + Math.random() * 1.6;
+      this.bubbles.setColorAt(i, TINT.setHSL(Math.random(), 0.9, 0.7));
+    });
+    if (this.bubbles.instanceColor) this.bubbles.instanceColor.needsUpdate = true;
+  }
+  private turbo = 0;
 
   dispose() {
     for (const im of [this.brushes, this.bubbles]) { im.geometry.dispose(); (im.material as THREE.Material).dispose(); }

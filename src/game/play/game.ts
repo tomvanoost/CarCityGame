@@ -2124,6 +2124,11 @@ export class Game {
     }
     const brushKey = this.input.takeAlt();
     if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'feed') this.brushAnimal();
+    // 🫧 Extra bubbles in the car wash (the same second button / B / controller X).
+    else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'wash' && this.washTimer > 0 && this.vehicle) {
+      this.carWash?.burst(this.vehicle);
+      sounds.bubbles();
+    }
     this.pendingCar = this.pendingContext = this.pendingBrush = false;
     const look = this.input.takeLook();
     if (this.input.takeView() && !this.paused && !this.photo) {
