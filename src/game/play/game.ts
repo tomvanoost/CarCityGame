@@ -246,6 +246,8 @@ export class Game {
   /** Exhaust puffs and breath on cold mornings. */
   private vapour = new Vapour();
   private lastThrottle = 0;
+  /** Whether your avatar casts a shadow now (not while sitting inside a car). */
+  private avatarShadow = true;
   /** Empty tank: the speed the car is still rolling at (slowly going down). */
   private coastLimit = Infinity;
   /** The paper plane from the library. */
@@ -2391,6 +2393,13 @@ export class Game {
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
+    // Sitting inside a car your shadow falls inside the car's shadow: no extra shadow draw calls (on a
+    // bike or scooter you're outside, so you keep your shadow).
+    const avatarShadow = !(this.mode === 'driving' && !v.isBike);
+    if (this.avatar && avatarShadow !== this.avatarShadow) {
+      this.avatarShadow = avatarShadow;
+      this.avatar.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = avatarShadow; });
+    }
     {
       const live = !this.paused && !this.photo, pl = this.player;
       this.vapour.update(dt, morningChill(this.clock), this.camera, this.renderer.domElement.height,

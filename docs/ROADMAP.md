@@ -23,14 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer shadow casters** (performance): measure how many meshes draw in the shadow pass at the city
-  spawn and park, and turn off castShadow for small far things (signs, small props, far trees outside the
-  shadow camera); nothing may look worse.
-
 - [ ] **Sun glints on cars** (graphics): a small soft star-shaped sparkle now and then on the chrome / glass
   of your car in the sun (a few sprites on the top highlights), only by day; must stay light.
 
 - [ ] **Treehouse in the park** (feature): a small treehouse with a ladder in the park; walk up and press the
   button to climb in and look out over the park (a nice camera view), with a 🌳 sticker; NL + EN.
+
+- [ ] **Lighter far towers** (performance): measure the downtown towers' triangles and draw calls from the
+  A2 and the lake town, and use a simpler box version for towers more than ~600 m away; nothing may look worse.
 
 (Add new ideas here, in order, for the next runs.)

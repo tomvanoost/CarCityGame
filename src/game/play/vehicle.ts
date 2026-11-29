@@ -13,6 +13,9 @@ export interface DriveInput { throttle: number; brake: number; steer: number; ha
  * the heading changes with speed / wheelbase * tan(steering angle).
  * Bumping into walls pushes the car back and slows it down; trees and lamp posts fall over when hit fast.
  */
+/** Parts inside the car or behind the wheels (Sketchfab part names): never a visible shadow. */
+const INSIDE = /RInt|interior|seat|dash|steer|brake|caliper|disc|rotor|engine/i;
+
 export class Vehicle {
   readonly car: BuiltCar;
   readonly root = new THREE.Group();
@@ -62,6 +65,26 @@ export class Vehicle {
     const half = d.length / 2 - this.radius;
     this.circles = [half, 0, -half];
     for (const p of Object.values(this.car.wheels)) p.rotation.order = 'YXZ';
+    this.trimShadows();
+  }
+
+  /**
+   * Fewer shadow draw calls: the real-car models have many small parts (lights, badges, brake calipers,
+   * the seats and dashboard inside) whose shadows fall inside the body's own shadow. Only the big body
+   * parts and the wheels keep casting a shadow; the shadow looks the same.
+   */
+  private trimShadows() {
+    const root = this.car.root, box = new THREE.Box3(), size = new THREE.Vector3();
+    const small = this.dims.length * 0.25;
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.castShadow) return;
+      if (INSIDE.test(m.name)) { m.castShadow = false; return; }
+      if (m.userData.wheelPart) return;
+      box.setFromObject(m).getSize(size);
+      if (Math.max(size.x, size.y, size.z) < small) m.castShadow = false;
+    });
   }
 
   private dims: ReturnType<typeof vehicleDims>;
