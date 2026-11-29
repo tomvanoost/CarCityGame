@@ -23,14 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Cheaper minimap** (performance): measure how long the round minimap takes to draw each frame
-  and redraw its background only when you have moved a few meters (the icons on top every frame).
-
 - [ ] **Steamy breath and car exhaust on cold mornings** (graphics): early in the morning a small soft puff
   of white vapour from the exhaust of your car (a few instanced soft sprites, fades away), only in the
   game's morning hours.
 
 - [ ] **Kite flying contest** (feature): in the park, a small daily challenge: keep your kite up for
   30 seconds without it touching the ground; a 🪁 sticker and €40; NL + EN.
+
+- [ ] **Lighter shop panels** (performance): the paint shop / pet shop panels rebuild all their DOM on every
+  tap; measure how long opening and tapping takes and only update what changed (keep scroll position too).
 
 (Add new ideas here, in order, for the next runs.)

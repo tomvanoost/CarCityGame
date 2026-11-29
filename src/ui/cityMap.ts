@@ -146,6 +146,21 @@ function badge(g: CanvasRenderingContext2D, emoji: string, x: number, y: number,
   g.fillText(emoji, x, y + r * 0.06);
 }
 
+/** Minimap icons drawn once into small canvases (emoji text is slow to draw again and again). */
+const SPRITES = new Map<string, HTMLCanvasElement>();
+function badgeSprite(g: CanvasRenderingContext2D, emoji: string, x: number, y: number, r: number, ring: string) {
+  const key = `${emoji}|${ring}|${r}`;
+  let c = SPRITES.get(key);
+  if (!c) {
+    const half = Math.ceil(r * 1.1 + 2);
+    c = document.createElement('canvas');
+    c.width = c.height = half * 2;
+    badge(c.getContext('2d')!, emoji, half, half, r, ring);
+    SPRITES.set(key, c);
+  }
+  g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+}
+
 function playerArrow(g: CanvasRenderingContext2D, x: number, y: number, angle: number, s: number) {
   g.save();
   g.translate(x, y);
@@ -188,6 +203,14 @@ export class Minimap {
   private size = 0;
   /** Other players' dots as drawn last time (CSS pixels), for hover and click. */
   private dots: { id: string; name: string; x: number; y: number }[] = [];
+  /**
+   * The map around you, drawn from the big world map (3290 px square) only when you have moved
+   * ~10 m; every redraw just turns and shifts this small picture. And no redraw at all when
+   * nothing changed (standing still, in a shop).
+   */
+  private layer: HTMLCanvasElement | null = null;
+  private layerAt = { x: 0, z: 0, zoom: 0 };
+  private lastKey = '';
 
   /** onPlayer: a player's dot was clicked / tapped (navigate there). */
   constructor(private base: HTMLCanvasElement, private places: MapPlaces, onOpen: () => void, onPlayer?: (id: string) => void) {
@@ -231,7 +254,26 @@ export class Minimap {
     }
     const W = this.el.width, R = W / 2;
     const zoom = W / (260 * K); // ~260 m across
+    // Nothing changed since the last time (to ~10 cm and ~0.5°)? Then the picture is still right.
+    const pt = (p: P | null) => (p ? `${Math.round(p.x)},${Math.round(p.z)}` : '-');
+    const key = `${W}|${Math.round(s.x * 8)},${Math.round(s.z * 8)},${Math.round(s.heading * 120)}|${s.path.length},${pt(s.path[0] ?? null)},${pt(s.path[s.path.length - 1] ?? null)}|${pt(s.dest)}|${pt(s.job)}|${pt(s.hunt)}|${s.treasure ? pt(s.treasure) : '-'}|${s.following}|${s.players.map((p) => `${p.id}:${pt(p)}`).join(';')}`;
+    if (key === this.lastKey) return;
+    this.lastKey = key;
     const g = this.el.getContext('2d')!;
+    // The background layer: a bit more than the circle's diagonal, so it still covers the circle when turned.
+    const L = Math.ceil(W * 1.55), la = this.layerAt;
+    if (!this.layer || this.layer.width !== L || la.zoom !== zoom || Math.hypot(s.x - la.x, s.z - la.z) > 10) {
+      this.layer ??= document.createElement('canvas');
+      if (this.layer.width !== L) this.layer.width = this.layer.height = L;
+      const lg = this.layer.getContext('2d')!;
+      lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.clearRect(0, 0, L, L);
+      lg.translate(L / 2, L / 2);
+      lg.scale(zoom, zoom);
+      lg.translate(-(s.x + E) * K, -(s.z + E) * K);
+      lg.drawImage(this.base, 0, 0);
+      this.layerAt = { x: s.x, z: s.z, zoom };
+    }
     g.clearRect(0, 0, W, W);
     g.save();
     g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
@@ -239,9 +281,9 @@ export class Minimap {
     const rot = -Math.PI / 2 - Math.atan2(Math.cos(s.heading), Math.sin(s.heading));
     g.translate(R, R);
     g.rotate(rot);
+    g.drawImage(this.layer, (this.layerAt.x - s.x) * K * zoom - L / 2, (this.layerAt.z - s.z) * K * zoom - L / 2);
     g.scale(zoom, zoom);
     g.translate(-(s.x + E) * K, -(s.z + E) * K);
-    g.drawImage(this.base, 0, 0);
     if (s.treasure) treasureSpot(g, (s.treasure.x + E) * K, (s.treasure.z + E) * K, s.treasure.r * K);
     drawRoute(g, s.path, (p) => [(p.x + E) * K, (p.z + E) * K], 6 / zoom * dpr);
     g.restore();
@@ -256,7 +298,7 @@ export class Minimap {
       if (far) { dx *= max / d; dy *= max / d; }
       // Far away places: a smaller, see-through badge on the edge (only shows the direction).
       g.globalAlpha = far ? 0.8 : 1;
-      badge(g, emoji, R + dx, R + dy, (far ? 7.5 : 10) * dpr, ring);
+      badgeSprite(g, emoji, R + dx, R + dy, (far ? 7.5 : 10) * dpr, ring);
       g.globalAlpha = 1;
     };
     // Towns and places outside the city only when you're nearby (the minimap edge would get crowded).

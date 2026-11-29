@@ -933,7 +933,7 @@ export const gameScreen: Screen = (root, nav) => {
   window.addEventListener('carcity-back', onBack);
   window.addEventListener('keydown', onBack);
 
-  if (import.meta.env.DEV) Object.assign(window, { carcityDebug: { game, input, weather: WEATHER } });
+  if (import.meta.env.DEV) Object.assign(window, { carcityDebug: { game, input, weather: WEATHER, get minimap() { return minimap; } } });
   // A new version is about to load: save money / fuel / km first.
   const onUpdateSave = () => game.saveNow();
   window.addEventListener('carcity-save', onUpdateSave);
