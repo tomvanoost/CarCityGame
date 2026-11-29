@@ -347,8 +347,8 @@ export const gameScreen: Screen = (root, nav) => {
     } else if (state.job) {
       const j = state.job;
       jobCard.replaceChildren(
-        h('span', { class: 'job-icon' }, j.kind === 'delivery' ? '📦' : j.kind === 'pizza' ? '🍕' : j.kind === 'bus' ? '🚌' : '🚕'),
-        h('span', { class: 'job-text' }, j.kind === 'bus' ? `${t('busTo')} ${j.stop}/${j.stops}` : `${t(j.kind === 'taxi' ? 'driveTo' : j.kind === 'pizza' ? 'pizzaTo' : 'deliverTo')} ${t(j.place)}`),
+        h('span', { class: 'job-icon' }, j.kind === 'delivery' ? '📦' : j.kind === 'pizza' ? '🍕' : j.kind === 'bus' ? '🚌' : j.kind === 'post' ? '📮' : '🚕'),
+        h('span', { class: 'job-text' }, j.kind === 'bus' ? `${t('busTo')} ${j.stop}/${j.stops}` : j.kind === 'post' ? `${t('postTo')} ${j.stop}/${j.stops}` : `${t(j.kind === 'taxi' ? 'driveTo' : j.kind === 'pizza' ? 'pizzaTo' : 'deliverTo')} ${t(j.place)}`),
         h('b', {}, `${j.meters} m`),
         h('span', { class: 'job-reward' }, euro(j.reward)),
       );
@@ -391,15 +391,16 @@ export const gameScreen: Screen = (root, nav) => {
       render();
     },
     onMoney: (amount, reason) => popup(amount, t(reason === 'job' ? 'jobDone' : reason === 'daily' ? 'dailyBonus' : reason === 'apartment' ? 'apartmentBought' : reason === 'wash' ? 'carWash' : reason === 'iceCream' ? 'iceCreamShop' : reason === 'supermarket' ? 'supermarket' : reason === 'petShop' ? 'petShop' : reason === 'paintShop' ? 'paintShop' : reason === 'furniture' ? 'furnitureShop' : reason === 'funFair' ? 'funFair' : reason === 'mission' ? 'missionDone' : reason === 'coin' ? 'coinFound' : reason === 'race' ? 'raceFinish' : reason === 'fish' ? 'fishShort' : reason === 'bakery' ? 'bakery' : reason === 'farm' ? 'pettingFarm' : reason === 'balloon' ? 'rideBalloon' : reason === 'fireworks' ? 'fireworks' : reason === 'beach' ? 'buyFloat' : reason === 'treasure' ? 'treasureFound' : reason === 'sandboard' ? 'rideSandboard' : reason === 'quiz' ? 'quizRight' : reason === 'boat' ? 'rideBoat' : reason === 'garden' ? 'gardenTitle' : 'refuel')),
-    onJobStart: (job) => toast(job.kind === 'delivery' ? t('pickedPackage') : job.kind === 'pizza' ? t('pickedPizza') : job.kind === 'bus' ? t('busStart') : t('pickedPassenger')),
+    onJobStart: (job) => toast(job.kind === 'delivery' ? t('pickedPackage') : job.kind === 'pizza' ? t('pickedPizza') : job.kind === 'bus' ? t('busStart') : job.kind === 'post' ? t('postStart') : t('pickedPassenger')),
     onFed: (a) => toast(`${ANIMAL_EMOJI[a]} ${t(`fed_${a}` as TKey)}`),
     onBusStop: (n, total) => toast(`🚌 ${t('busHopOn')} ${n}/${total}`),
+    onPostStop: (n, total) => toast(`📬 ${t('postDelivered')} ${n}/${total}`),
     onPlane: (m, best, record) => toast(`✈️ ${t('planeFlew').replace('{m}', String(m))}${record ? ` 🎉 ${t('planeRecord')}` : ` · ${t('planeBest').replace('{m}', String(best))}`}`),
     onFish: (f, isNew) => toast(`${f.emoji} ${t('fishCaught').replace('{fish}', t(`fish_${f.id}` as TKey))}${isNew ? ` ${t('fishNew')}` : ''}`),
     onRaceDone: (r) => toast(`${r.medal === 'gold' ? '🥇' : r.medal === 'silver' ? '🥈' : '🥉'} ${t(r.medal === 'gold' ? 'medalGold' : r.medal === 'silver' ? 'medalSilver' : 'medalBronze')} ${raceTime(r.time)}${r.record ? ` — ${t('raceRecord')}` : ` (${t('raceBest')} ${raceTime(r.best)})`}`),
     onCoin: (n, total) => toast(`🪙 ${t('coinFound')} ${n}/${total}`),
     onMission: (m) => toast(`${m.emoji} ${t('missionDone')} ${missionText(m)}`),
-    onJobDone: (job) => { if (job.kind === 'pizza') toast(job.hot ? t('pizzaHot') : t('pizzaThanks')); if (job.kind === 'bus') toast(`🚌 ${t('busDone')}`); },
+    onJobDone: (job) => { if (job.kind === 'pizza') toast(job.hot ? t('pizzaHot') : t('pizzaThanks')); if (job.kind === 'bus') toast(`🚌 ${t('busDone')}`); if (job.kind === 'post') toast(`📮 ${t('postDone')}`); },
     onPlace: (place) => (place === 'iceCream' ? openIceCream() : place === 'supermarket' ? openSupermarket() : place === 'petShop' ? openPetShop() : place === 'paintShop' ? openPaintShop() : place === 'bakery' ? openBakery() : place === 'library' ? openLibrary() : place === 'garden' ? openGarden() : openPanel(place)),
     onMessage: (key, n) => toast(n ? `${t(key)} ${euro(n)}` : t(key)),
     onPhotoKey: () => { if (panel.hidden) snap(); },

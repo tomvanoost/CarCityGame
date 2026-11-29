@@ -8,7 +8,7 @@ import { groundHeight } from './collision';
 import { createBeacon, createIcon, disposeMarker, tickBeacon } from './markers';
 import { BUS_ROUTE_BONUS, BUS_STOP_PAY } from './busStops';
 
-export type JobKind = 'delivery' | 'taxi' | 'pizza' | 'bus';
+export type JobKind = 'delivery' | 'taxi' | 'pizza' | 'bus' | 'post';
 
 /** Where a job goes, with a kid-friendly name (i18n key). */
 export type PlaceKey = 'placeBusStop' | 'placeHouse' | 'placeApartment' | 'placePark' | 'placeCenter' | 'placeShops' | 'placeGas';
@@ -32,10 +32,17 @@ export interface ActiveJob {
   timeLeft?: number;
   /** Pizza: delivered while still warm (gets the bonus). */
   hot?: boolean;
-  /** Bus route: the stop you're driving to (1..stops). */
+  /** Bus route / post round: the stop you're going to (1..stops). */
   stop?: number;
   stops?: number;
+  /** Post round: the houses to bring the letters and parcels to. */
+  route?: { x: number; z: number }[];
 }
+
+/** Postman job: a round of this many houses near the post office, pay per house and a bonus at the end. */
+export const POST_STOPS = 5;
+export const POST_STOP_PAY = 20;
+export const POST_BONUS = 60;
 
 /** Pizza delivered warm: this much extra. */
 export const PIZZA_BONUS = 0.5;
@@ -45,6 +52,8 @@ export interface JobEvents {
   onDone(job: ActiveJob): void;
   /** Bus route: people got on at a stop (not the last one). */
   onBusStop?(stop: number, stops: number, pay: number): void;
+  /** Post round: letters delivered at a house (not the last one). */
+  onPostStop?(stop: number, stops: number, pay: number): void;
 }
 
 const RING = 2.6;
@@ -115,14 +124,16 @@ export class Jobs {
 
   private makeOffer(kind: JobKind, px: number, pz: number) {
     const blocks = this.blocksNear(px, pz, 40, 320, kind === 'delivery' ? ['shops', 'townhouses', 'downtown', 'midrise'] : undefined);
-    if (!blocks.length && kind !== 'pizza' && kind !== 'bus') return;
-    // Pizza jobs always start at the pizzeria, bus routes at the depot stop.
+    if (!blocks.length && kind !== 'pizza' && kind !== 'bus' && kind !== 'post') return;
+    // Pizza jobs always start at the pizzeria, bus routes at the depot stop, post rounds next to the post office.
+    const po = this.layout.pois.postOffice.front;
     const spot = kind === 'pizza' ? { ...this.layout.pois.pizzeria.front, district: 'shops' as District }
-      : kind === 'bus' ? { ...this.layout.pois.busStops[0].stop, district: 'shops' as District } : this.spotOn(blocks);
+      : kind === 'bus' ? { ...this.layout.pois.busStops[0].stop, district: 'shops' as District }
+      : kind === 'post' ? { x: po.x + 4.5, z: po.z, district: 'shops' as District } : this.spotOn(blocks);
     const group = new THREE.Group();
     group.position.set(spot.x, groundHeight(spot.x, spot.z), spot.z);
-    const beacon = createBeacon(kind === 'delivery' ? '#3d9bff' : kind === 'pizza' ? '#ff5a3c' : kind === 'bus' ? '#2f8bff' : '#ffc400', 1.8, 10);
-    const icon = createIcon(kind === 'delivery' ? '📦' : kind === 'pizza' ? '🍕' : kind === 'bus' ? '🚌' : '🚕', kind === 'delivery' ? '#2f8bff' : kind === 'pizza' ? '#e5484d' : kind === 'bus' ? '#1f6fe0' : '#ffb300', 0.05);
+    const beacon = createBeacon(kind === 'delivery' ? '#3d9bff' : kind === 'pizza' ? '#ff5a3c' : kind === 'bus' ? '#2f8bff' : kind === 'post' ? '#ff8c1a' : '#ffc400', 1.8, 10);
+    const icon = createIcon(kind === 'delivery' ? '📦' : kind === 'pizza' ? '🍕' : kind === 'bus' ? '🚌' : kind === 'post' ? '📮' : '🚕', kind === 'delivery' ? '#2f8bff' : kind === 'pizza' ? '#e5484d' : kind === 'bus' ? '#1f6fe0' : kind === 'post' ? '#ff8c1a' : '#ffb300', 0.05);
     icon.position.y = 6;
     group.add(beacon, icon);
     let mixer: THREE.AnimationMixer | undefined;
@@ -188,6 +199,34 @@ export class Jobs {
       this.events.onStart(this.active);
       return;
     }
+    if (o.kind === 'post') {
+      // A round past houses near the post office (each house in a different block), in a sensible order:
+      // always on to the nearest house not visited yet.
+      const blocks = this.blocksNear(o.x, o.z, 40, 420, ['residential', 'townhouses', 'apartments']);
+      const pool = blocks.length >= POST_STOPS ? blocks : this.blocksNear(o.x, o.z, 40, 700);
+      const picked = new Set<Block>();
+      const spots: { x: number; z: number }[] = [];
+      while (spots.length < POST_STOPS && picked.size < pool.length) {
+        const b = this.rng.pick(pool);
+        if (picked.has(b)) continue;
+        picked.add(b);
+        spots.push(this.spotOn([b]));
+      }
+      const route: { x: number; z: number }[] = [];
+      let at = { x: o.x, z: o.z };
+      while (spots.length) {
+        spots.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+        at = spots.shift()!;
+        route.push({ x: at.x, z: at.z });
+      }
+      if (!route.length) return;
+      this.active = { kind: 'post', x: route[0].x, z: route[0].z, place: 'placeHouse', reward: POST_STOP_PAY, stop: 1, stops: route.length, route };
+      for (const off of this.offers) disposeMarker(off.group);
+      this.offers = [];
+      this.setTarget(route[0].x, route[0].z, '📬');
+      this.events.onStart(this.active);
+      return;
+    }
     const from = { x: o.x, z: o.z };
     const blocks = o.kind === 'delivery' || o.kind === 'pizza'
       ? this.blocksNear(from.x, from.z, 200, 650, ['residential', 'apartments'])
@@ -242,6 +281,26 @@ export class Jobs {
         this.events.onDone(job);
         return;
       }
+      if (this.active.kind === 'post') {
+        // Walk up to the door, or stop the car / scooter next to it.
+        const job = this.active, dd = Math.hypot(pos.x - job.x, pos.z - job.z);
+        if (!(inCar ? dd < 7 && kmh < 25 : dd < 3)) return;
+        if (job.stop! < job.stops!) {
+          this.events.onPostStop?.(job.stop!, job.stops!, POST_STOP_PAY);
+          job.stop!++;
+          const s = job.route![job.stop! - 1];
+          job.x = s.x; job.z = s.z;
+          this.setTarget(s.x, s.z, '📬');
+          return;
+        }
+        job.reward = POST_STOP_PAY + POST_BONUS;
+        this.active = null;
+        disposeMarker(this.target!);
+        this.target = undefined;
+        this.refill = 1.5;
+        this.events.onDone(job);
+        return;
+      }
       const d = Math.hypot(pos.x - this.active.x, pos.z - this.active.z);
       const ok = this.active.kind === 'taxi' ? inCar && d < 7 && kmh < 18 : (inCar ? d < 7 && kmh < 25 : d < 3);
       if (ok) {
@@ -275,6 +334,7 @@ export class Jobs {
       const depot = this.layout.pois.busStops[0];
       if (depot && n('bus') < 1 && Math.hypot(depot.stop.x - pos.x, depot.stop.z - pos.z) < 600) this.makeOffer('bus', pos.x, pos.z);
       if (n('pizza') < 1 && Math.hypot(this.layout.pois.pizzeria.x - pos.x, this.layout.pois.pizzeria.z - pos.z) < 600) this.makeOffer('pizza', pos.x, pos.z);
+      if (n('post') < 1 && Math.hypot(this.layout.pois.postOffice.x - pos.x, this.layout.pois.postOffice.z - pos.z) < 600) this.makeOffer('post', pos.x, pos.z);
     }
     for (const o of this.offers) {
       const d = Math.hypot(pos.x - o.x, pos.z - o.z);

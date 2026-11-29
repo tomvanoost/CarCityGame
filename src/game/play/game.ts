@@ -180,6 +180,8 @@ export interface GameEvents {
   onJobDone?(job: ActiveJob): void;
   /** Bus route: people got on at stop `stop` of `stops`. */
   onBusStop?(stop: number, stops: number): void;
+  /** Post round: letters delivered at house `stop` of `stops`. */
+  onPostStop?(stop: number, stops: number): void;
   /** Petting farm: you fed an animal. */
   onFed?(animal: FarmAnimalKind): void;
   /** The paper plane landed: how far it flew, your best, and whether that's a new record. */
@@ -514,12 +516,14 @@ export class Game {
     this.jobs = new Jobs(city.layout, {
       onStart: (job) => this.events.onJobStart(job),
       onBusStop: (stop, stops, pay) => { this.addMoney(pay, 'job'); this.events.onBusStop?.(stop, stops); },
+      onPostStop: (stop, stops, pay) => { this.addMoney(pay, 'job'); sounds.coin(); this.events.onPostStop?.(stop, stops); },
       onDone: (job) => {
         this.addMoney(job.reward, 'job');
         const p = this.profile;
         void updateProfile(job.kind === 'taxi' || job.kind === 'bus' ? { taxiRides: p.taxiRides + 1 } : { deliveries: p.deliveries + 1 });
         if (job.kind === 'bus') awardSticker('bus');
         if (job.kind === 'pizza') awardSticker('pizza');
+        if (job.kind === 'post') awardSticker('postman');
         this.mission('jobs');
         if (job.kind === 'pizza' && job.hot) this.mission('pizza');
         this.events.onJobDone?.(job);

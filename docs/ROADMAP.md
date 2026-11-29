@@ -23,13 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Postman job** (feature): deliver letters and parcels to a few houses (a route of 4–6 stops with a
-  📮 marker each, like the pizza job, with the scooter or on foot); NL + EN.
-
 - [ ] **Smoother start of the game screen** (performance): measure the first seconds after the city shows
   (frame times while shaders compile and people / traffic load) and spread the work so nothing stutters.
 
 - [ ] **Autumn leaves and blossom** (graphics): now and then a few leaves drift down from the trees in the
   park and along the avenues (one Points / instanced draw call near you); nothing heavy.
+
+- [ ] **Car radio** (feature): a 📻 button in the car with 3 cheerful stations (simple music loops made with
+  the Web Audio synth, no downloads), off by default; NL + EN.
 
 (Add new ideas here, in order, for the next runs.)
