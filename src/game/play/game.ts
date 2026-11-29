@@ -647,6 +647,7 @@ export class Game {
     add(this.bakery?.group, L.pois.bakery.x, L.pois.bakery.z, 15);
     add(this.garden?.group, L.pois.home.garden.x, L.pois.home.garden.z, 8);
     add(this.treehouse?.group, this.treehouse?.ladder.x ?? 0, this.treehouse?.ladder.z ?? 0, 10, undefined, 300);
+
     for (const sign of this.highwaySigns?.group.children ?? []) add(sign, sign.position.x, sign.position.z, 5);
     // In the city, buildings hide things sooner: the fun fair only within ~300 m (unless you're on a ride).
     const fw = L.pois.funFair.wheel;
@@ -658,6 +659,12 @@ export class Game {
     if (this.cullTimer > 0) return;
     this.cullTimer = 0.5;
     for (const c of this.farCull) c.obj.visible = (c.keep?.() ?? false) || Math.hypot(this.focus.x - c.x, this.focus.z - c.z) < c.r + (c.far ?? 450);
+    // Traffic lights only stand at the city's crossings: from the highways, the lake and the towns they are
+    // a pixel or two but were 66 k triangles. Hidden when you're more than 220 m outside the city.
+    if (this.trafficLights) {
+      const outside = Math.max(Math.abs(this.focus.x) - HALF_CITY, Math.abs(this.focus.z) - HALF_CITY, 0);
+      this.trafficLights.group.visible = outside < 220;
+    }
   }
 
   /** You have this week's treasure map and haven't found the chest yet. */

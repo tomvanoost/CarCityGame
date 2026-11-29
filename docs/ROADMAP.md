@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lighter far towers** (performance): measure the downtown towers' triangles and draw calls from the
-  A2 and the lake town, and use a simpler box version for towers more than ~600 m away; nothing may look worse.
-
 - [ ] **Puddle reflections of lamps at night** (graphics): after rain at night, the street lamps' light
   shows as soft bright streaks in the puddles (in the road shader, using the lamp positions already known);
   must stay light.
 
 - [ ] **Ice skating in winter** (feature): when it is cold in the morning (5:00–8:00) the park pond is
   frozen (white-blue ice); walk onto it and you slide around on skates; a ⛸️ sticker; NL + EN.
+
+- [ ] **Cheaper city from the highways** (performance): from the A2 the city is still ~180 k triangles in
+  24 draw calls; measure which city meshes those are and hide or simplify the ones that are only a few
+  pixels from > 600 m outside the city; nothing may look worse.
 
 (Add new ideas here, in order, for the next runs.)
