@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Hot chocolate stand by the frozen pond** (feature): on frozen mornings a small stand at the pond
-  sells hot chocolate (€5): you hold a steaming mug for a minute and skate a bit faster; NL + EN.
-
 - [ ] **Fewer coin and turn-line draws outside the city** (performance): from the A2 the treasure coins
   (6.8 k triangles) and the turn lines (6.2 k) are still drawn; hide what is far away and measure again.
 
 - [ ] **Brighter windows in the evening towns** (graphics): the lake town and desert town houses get warm lit
   windows at night like the city towers (in their existing shader / vertex colors), so the towns don't look
   empty after dark; must stay light.
+
+- [ ] **Snowman building** (feature): on frozen mornings, a snowy patch by the pond where you can roll a
+  snowman (press the button three times: base, middle, head with a carrot nose); it stays until the
+  morning is over; a ☃️ sticker; NL + EN.
 
 (Add new ideas here, in order, for the next runs.)

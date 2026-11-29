@@ -24,6 +24,7 @@ import { BIRD_KINDS, Wildlife, type BirdKind } from './wildlife';
 import { MAX_BASKETS, PICNIC_PRICE, Picnic } from './picnic';
 import { Treehouse } from './treehouse';
 import { IcePond } from './icePond';
+import { HOT_CHOC_PRICE, HOT_CHOC_TIME, HotChocStand, mugGeometry } from './hotChocolate';
 import { PLANE_STICKER_M, PaperPlane } from './paperPlane';
 import { HUNT_BONUS, HUNT_COIN_REWARD, TeamHunt, parseHunt } from './teamHunt';
 import { CarWash, WASH_PRICE, WASH_TIME } from './carWash';
@@ -93,7 +94,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery' } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap' } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -206,7 +207,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -255,6 +256,10 @@ export class Game {
   /** The park pond frozen on cold mornings (5:00-8:00): skate on it. */
   private icePond?: IcePond;
   private skateTime = 0;
+  /** The hot chocolate stand on the frozen pond's bank, and seconds left with a warm mug in your hand. */
+  private hotChoc?: HotChocStand;
+  private hotChocTimer = 0;
+  private steamTmp = [new THREE.Vector3(), new THREE.Vector3()];
   private skateTold = false;
   private treeSave = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   /** Little sun sparkles on top of your car. */
@@ -497,6 +502,8 @@ export class Game {
     this.scene.add(this.treehouse.group);
     this.icePond = new IcePond(city.layout);
     this.scene.add(this.icePond.mesh);
+    this.hotChoc = new HotChocStand(city.layout);
+    this.scene.add(this.hotChoc.group);
     this.scene.add(this.plane.mesh);
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
@@ -1677,6 +1684,8 @@ export class Game {
     if (this.picnic && Math.hypot(p.x - this.picnic.spot.x, p.z - this.picnic.spot.z) < 2.8) {
       return this.profile.picnicBaskets > 0 ? { kind: 'ride', ride: 'picnic', price: 0 } : { kind: 'picnicNeed' };
     }
+    // Hot chocolate stand (only on frozen mornings).
+    if (this.hotChoc?.group.visible && Math.hypot(p.x - this.hotChoc.front.x, p.z - this.hotChoc.front.z) < 2.4) return { kind: 'hotChoc', price: HOT_CHOC_PRICE };
     // Treehouse: at the foot of the ladder (or up in it: climb down).
     const th = this.treehouse;
     if (th && (this.treeUp || Math.hypot(p.x - th.ladder.x, p.z - th.ladder.z) < 2)) return { kind: 'treehouse', up: !!this.treeUp };
@@ -1834,6 +1843,19 @@ export class Game {
       case 'binoculars':
         this.lookAtBird();
         break;
+      case 'hotChoc': {
+        const pm = this.profile;
+        if (pm.money < HOT_CHOC_PRICE) { this.events.onMessage('needMoney', HOT_CHOC_PRICE - pm.money); break; }
+        setProfile({ ...pm, money: pm.money - HOT_CHOC_PRICE });
+        void updateProfile({ money: pm.money - HOT_CHOC_PRICE });
+        this.events.onMoney(-HOT_CHOC_PRICE, 'iceCream');
+        sounds.coin();
+        this.avatar?.holdItem(mugGeometry().scale(1.6, 1.6, 1.6));
+        this.iceCreamTimer = HOT_CHOC_TIME; // (the timer that puts the held item away)
+        this.hotChocTimer = HOT_CHOC_TIME;
+        this.events.onMessage('hotChocBought');
+        break;
+      }
       case 'treehouse':
         if (this.treeUp) { this.treeUp = null; break; }
         this.treeUp = { yaw: this.treehouse!.face, pitch: -0.12 };
@@ -2088,6 +2110,17 @@ export class Game {
    * Up in the treehouse: the camera looks out from the hut (turn it by dragging / the right stick).
    * Returns true when the camera was moved for this frame (it is put back after rendering).
    */
+  /** Where steam rises now: the big mug on the hot chocolate stand, and the mug in your hand. */
+  private steamSpots(): { p: THREE.Vector3; big: boolean }[] {
+    const out: { p: THREE.Vector3; big: boolean }[] = [];
+    if (this.hotChoc?.group.visible && Math.hypot(this.focus.x - this.hotChoc.front.x, this.focus.z - this.hotChoc.front.z) < 80) out.push({ p: this.hotChoc.steamAt(this.steamTmp[0]), big: true });
+    if (this.hotChocTimer > 0 && this.mode === 'walking' && this.player) {
+      const pl = this.player;
+      out.push({ p: this.steamTmp[1].set(pl.x + Math.sin(pl.heading) * 0.25 + Math.cos(pl.heading) * 0.2, pl.y + 1.15, pl.z + Math.cos(pl.heading) * 0.25 - Math.sin(pl.heading) * 0.2), big: false });
+    }
+    return out;
+  }
+
   private treeView(): boolean {
     const u = this.treeUp, th = this.treehouse;
     if (!u || !th) return false;
@@ -2456,8 +2489,11 @@ export class Game {
     // Frozen pond: walk onto it and you skate; 5 seconds of skating = the sticker.
     if (this.icePond && this.player) {
       this.icePond.update(this.clock);
+      if (this.hotChoc) this.hotChoc.group.visible = this.icePond.frozen;
+      this.hotChocTimer = Math.max(0, this.hotChocTimer - dt);
       if (this.wildlife) this.wildlife.frozen = this.icePond.frozen;
       const pl = this.player;
+      pl.iceBoost = this.hotChocTimer > 0;
       const onIce = this.icePond.frozen && this.mode === 'walking' && this.icePond.inside(pl.x, pl.z);
       if (onIce && !pl.onIce && !this.skateTold) { this.skateTold = true; this.events.onMessage('iceSkate'); }
       pl.onIce = onIce;
@@ -2478,7 +2514,7 @@ export class Game {
       const live = !this.paused && !this.photo, pl = this.player;
       this.vapour.update(dt, morningChill(this.clock), this.camera, this.renderer.domElement.height,
         live && this.mode === 'driving' && !v.spec.electric ? { x: v.x, z: v.z, heading: v.heading, speed: v.speed, length: v.length, width: v.width, y: v.root.position.y, throttle: this.lastThrottle, bike: v.isBike } : null,
-        live && this.mode === 'walking' && pl && !pl.swimming ? { x: pl.x, z: pl.z, heading: pl.heading, y: pl.y } : null);
+        live && this.mode === 'walking' && pl && !pl.swimming ? { x: pl.x, z: pl.z, heading: pl.heading, y: pl.y } : null, this.steamSpots());
     }
     this.updateHunt(dt, pos);
     if (this.world) {
@@ -2608,6 +2644,7 @@ export class Game {
     this.mist?.dispose();
     this.treehouse?.dispose();
     this.icePond?.dispose();
+    this.hotChoc?.dispose();
     this.glints?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();

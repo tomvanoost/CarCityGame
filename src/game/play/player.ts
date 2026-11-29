@@ -22,6 +22,8 @@ export class Player {
   swimming = false;
   /** Skating on the frozen pond: you glide (keep your speed, steer slowly). */
   onIce = false;
+  /** Warm hot chocolate in your hand: you skate a bit faster. */
+  iceBoost = false;
   private vx = 0;
   private vz = 0;
   /** Has the rubber duck float: floats higher and swims faster. */
@@ -53,12 +55,13 @@ export class Player {
       // Skating: pushing gives speed, and you keep gliding (very little friction), up to a fast skate.
       if (amount > 0.05) {
         const len = Math.hypot(dx, dz);
-        this.vx += (dx / len) * (running ? 7 : 4.5) * amount * dt;
-        this.vz += (dz / len) * (running ? 7 : 4.5) * amount * dt;
+        const push = (running ? 7 : 4.5) * (this.iceBoost ? 1.35 : 1);
+        this.vx += (dx / len) * push * amount * dt;
+        this.vz += (dz / len) * push * amount * dt;
       }
       const fr = Math.exp(-dt * (amount > 0.05 ? 0.35 : 0.6));
       this.vx *= fr; this.vz *= fr;
-      const v = Math.hypot(this.vx, this.vz), max = 7.5;
+      const v = Math.hypot(this.vx, this.vz), max = this.iceBoost ? 9.5 : 7.5;
       if (v > max) { this.vx *= max / v; this.vz *= max / v; }
       this.speed = Math.min(max, v);
       if (v > 0.3) {

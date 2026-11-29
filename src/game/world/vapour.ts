@@ -26,6 +26,7 @@ export class Vapour {
   private mat: THREE.ShaderMaterial;
   private carry = 0;
   private breath = 1;
+  private steamT = 0;
 
   constructor() {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -71,8 +72,17 @@ export class Vapour {
    */
   update(dt: number, chill: number, camera: THREE.PerspectiveCamera, viewportHeight: number,
     car: { x: number; z: number; heading: number; speed: number; length: number; width: number; y: number; throttle: number; bike: boolean } | null,
-    walker: { x: number; z: number; heading: number; y: number } | null) {
+    walker: { x: number; z: number; heading: number; y: number } | null, steam: { p: THREE.Vector3; big: boolean }[] = []) {
     dt = Math.min(dt, 0.05);
+    // Steam from hot drinks (the hot chocolate stand, a mug in your hand): small puffs that rise and fade.
+    this.steamT -= dt;
+    if (steam.length && this.steamT <= 0) {
+      this.steamT = 0.35;
+      for (const { p, big } of steam) {
+        this.add({ x: p.x + (Math.random() - 0.5) * 0.06, y: p.y, z: p.z + (Math.random() - 0.5) * 0.06, vx: (Math.random() - 0.5) * 0.1, vy: 0.35, vz: (Math.random() - 0.5) * 0.1,
+          age: 0, life: big ? 2 : 1.4, s0: big ? 0.2 : 0.05, s1: big ? 1.0 : 0.25, a: big ? 0.5 : 0.45 });
+      }
+    }
     if (chill > 0.05 && car) {
       // Idle: a few puffs a second; more when you give gas.
       this.carry += dt * (4 + car.throttle * 5) * chill;
