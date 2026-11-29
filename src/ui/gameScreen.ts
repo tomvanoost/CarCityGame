@@ -152,7 +152,7 @@ export const gameScreen: Screen = (root, nav) => {
   function openAlbum() {
     const photos = loadPhotos();
     const close = () => { panel.hidden = true; render(); };
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🖼️ ${t('photoAlbum')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -561,7 +561,7 @@ export const gameScreen: Screen = (root, nav) => {
   function openIceCream() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🍦 ${t('iceCreamShop')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -584,7 +584,7 @@ export const gameScreen: Screen = (root, nav) => {
   function openSupermarket() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🛒 ${t('supermarket')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -632,7 +632,7 @@ export const gameScreen: Screen = (root, nav) => {
   function openGarden() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🌱 ${t('gardenTitle')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -655,7 +655,7 @@ export const gameScreen: Screen = (root, nav) => {
   function openBakery() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🥐 ${t('bakery')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -684,7 +684,7 @@ export const gameScreen: Screen = (root, nav) => {
     const show = () => {
       if (i >= round.length) {
         if (right === round.length) awardSticker('clever');
-        panel.replaceChildren(h('div', { class: 'card place-card quiz-card' },
+        fillPanel(h('div', { class: 'card place-card quiz-card' },
           h('div', { class: 'place-head' },
             h('h2', {}, `📚 ${t('library')}`),
             h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -717,7 +717,7 @@ export const gameScreen: Screen = (root, nav) => {
         });
         return b;
       });
-      panel.replaceChildren(h('div', { class: 'card place-card quiz-card' },
+      fillPanel(h('div', { class: 'card place-card quiz-card' },
         h('div', { class: 'place-head' },
           h('h2', {}, `📚 ${t('library')} · ${i + 1}/${round.length}`),
           h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -749,6 +749,20 @@ export const gameScreen: Screen = (root, nav) => {
     return b;
   };
 
+  /**
+   * Shows a card in the place panel. When the same panel is shown again after a tap (same title), it
+   * keeps where you had scrolled to and doesn't pop in again (it used to jump back to the top).
+   */
+  function fillPanel(card: HTMLElement) {
+    const old = panel.querySelector('.place-card') as HTMLElement | null;
+    const title = (c: Element | null) => c?.querySelector('h2')?.textContent ?? '';
+    const again = !panel.hidden && !!old && title(old) === title(card);
+    const top = again ? old!.scrollTop : 0;
+    if (again) card.classList.add('still');
+    panel.replaceChildren(card);
+    if (again) card.scrollTop = top;
+  }
+
   /** The paint shop: new paint, a roof stripe, rim colors for the car you're in. */
   /** Paint shop: type your own number plate (max 6 letters / digits) and save it. */
   function plateRow(current: string) {
@@ -773,10 +787,15 @@ export const gameScreen: Screen = (root, nav) => {
     const row = (part: 'color' | 'stripe' | 'rims' | 'neon' | 'spoiler', colors: string[], current: string, price: number) =>
       h('div', { class: 'swatches paint-swatches' }, ...colors.map((c) => {
         const b = h('button', { class: `swatch ${c === current ? 'active' : ''} ${c ? '' : 'swatch-none'}`, style: c ? `background:${c}` : '', 'aria-label': c || t('noPet') }, c ? '' : '🚫');
-        b.addEventListener('click', () => { if (game.paintCar(part, c)) { toast(`🎨 ${t('painted')}`); openPaintShop(); } });
+        // Only the chosen swatch changes: no need to build the whole panel again.
+        b.addEventListener('click', () => {
+          if (!game.paintCar(part, c)) return;
+          toast(`🎨 ${t('painted')}`);
+          b.parentElement?.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('active', x === b));
+        });
         return b;
       }), h('span', { class: 'paint-price' }, euro(price)));
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🔧 ${t('paintShop')} 🎨`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -828,7 +847,7 @@ export const gameScreen: Screen = (root, nav) => {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
     const p = getProfile()!;
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🐾 ${t('petShop')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
@@ -862,7 +881,7 @@ export const gameScreen: Screen = (root, nav) => {
         return b;
       }));
     const lang = getLang();
-    panel.replaceChildren(h('div', { class: 'card place-card' },
+    fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, place === 'home' ? `🏠 ${t('yourHouse')}` : `🏢 ${t('yourApartment')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),

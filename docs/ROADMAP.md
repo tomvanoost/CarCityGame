@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lighter shop panels** (performance): the paint shop / pet shop panels rebuild all their DOM on every
-  tap; measure how long opening and tapping takes and only update what changed (keep scroll position too).
-
 - [ ] **Morning mist over the lake** (graphics): between 5:00 and 9:00 a few large soft mist sheets lie low
   over the lake and the park pond and slowly drift and fade as the sun comes up (a handful of transparent
   planes, one draw call).
 
 - [ ] **Car wash bubbles** (feature): in the car wash, a 🫧 button sprays extra soap bubbles over your car
   (free, just for fun), and the brushes spin faster; NL + EN.
+
+- [ ] **Fewer shadow casters** (performance): measure how many meshes draw in the shadow pass at the city
+  spawn and park, and turn off castShadow for small far things (signs, small props, far trees outside the
+  shadow camera); nothing may look worse.
 
 (Add new ideas here, in order, for the next runs.)
