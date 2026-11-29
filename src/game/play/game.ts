@@ -7,7 +7,7 @@ import { Avatar } from '../avatar/avatar';
 import { buildCity, type City } from '../city/cityBuilder';
 import { HALF_CITY, LINES } from '../city/layout';
 import { getVehicle } from '../vehicles/catalog';
-import { SEATED_SCALE, seatedRootPosition } from '../vehicles/carBuilder';
+import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../vehicles/carBuilder';
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { Weather } from '../world/weather';
 import { Wipers } from '../vehicles/wipers';
@@ -1988,6 +1988,8 @@ export class Game {
     // lit windows of the buildings fade in with them (from 18:00, a little before the lamps).
     this.lamps?.setDarkness(hour >= 12 ? THREE.MathUtils.smoothstep(hour, 18.5, 20.5) : 1 - THREE.MathUtils.smoothstep(hour, 5.2, 6.2));
     NIGHT.value = hour >= 12 ? THREE.MathUtils.smoothstep(hour, 18, 20) : 1 - THREE.MathUtils.smoothstep(hour, 5.5, 6.5);
+    // The soft shadow under every car is a bit darker at night (the street lamps and headlights light the road around it).
+    sharedVehicleMaterials().shadow.opacity = 0.72 + 0.2 * NIGHT.value;
     // Highway: 100 km/h by day (6:00-18:00), 120 km/h at night.
     const kmh = hour >= 6 && hour < 18 ? 100 : 120;
     this.traffic?.setHighwayKmh(kmh);

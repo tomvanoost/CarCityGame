@@ -34,7 +34,8 @@ function makeSharedMaterials() {
     caliperRed: new THREE.MeshStandardMaterial({ color: 0xc8161d, roughness: 0.35, metalness: 0.3 }),
     caliperGrey: new THREE.MeshStandardMaterial({ color: 0x5f646b, roughness: 0.45, metalness: 0.6 }),
     seat: new THREE.MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.85 }),
-    shadow: new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.72 }),
+    // (Pulled towards the camera like the road paint: at 2.5 cm the road surface used to hide it completely.)
+    shadow: new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.72, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
     trim: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.6, metalness: 0.1 }),
     black: new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.25, metalness: 0.3, clearcoat: 0.8 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.92, metalness: 0 }),
@@ -65,8 +66,9 @@ function blobTexture(): THREE.Texture {
 /** Flat soft shadow under a vehicle (sized in meters). */
 export function contactShadow(width: number, length: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2), sharedVehicleMaterials().shadow);
-  m.position.y = 0.025;
-  m.renderOrder = 2;
+  m.position.y = 0.07; // just above the road and the lamps' light pools (0.06)
+  // After the street lamps' light pools (renderOrder 2): at night the lamp light doesn't shine under the car.
+  m.renderOrder = 3;
   return m;
 }
 
