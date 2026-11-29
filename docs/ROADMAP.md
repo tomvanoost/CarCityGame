@@ -23,13 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Puddle splashes** (graphics): driving through a puddle after the rain makes a small splash of drops
-  (a few instanced particles), only while the roads are wet.
-
 - [ ] **Number plate with your name** (feature): in the paint shop, choose the text on your car's number
   plate (up to 6 letters, a kid-friendly word filter), shown on the back of your car; NL + EN.
 
 - [ ] **Cheaper minimap** (performance): measure how long the round minimap takes to draw each frame
   and redraw its background only when you have moved a few meters (the icons on top every frame).
+
+- [ ] **Steamy breath and car exhaust on cold mornings** (graphics): early in the morning a small soft puff
+  of white vapour from the exhaust of your car (a few instanced soft sprites, fades away), only in the
+  game's morning hours.
 
 (Add new ideas here, in order, for the next runs.)

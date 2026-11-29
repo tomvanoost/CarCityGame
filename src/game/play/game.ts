@@ -79,6 +79,7 @@ function saveFirstPerson(on: boolean) { try { localStorage.setItem(FP_KEY, on ? 
 import { NIGHT } from '../city/materials';
 import { Fireflies } from '../world/fireflies';
 import { Leaves } from '../world/leaves';
+import { Splashes } from '../world/splashes';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
 import { sameState } from './sameState';
@@ -230,6 +231,8 @@ export class Game {
   private fireflies?: Fireflies;
   /** Leaves and blossom drifting down from the trees near you. */
   private leaves?: Leaves;
+  /** Water drops when you drive through a puddle after the rain. */
+  private splashes = new Splashes();
   /** The paper plane from the library. */
   private plane = new PaperPlane();
   carWash?: CarWash;
@@ -462,7 +465,7 @@ export class Game {
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
-    this.scene.add(this.leaves.mesh);
+    this.scene.add(this.leaves.mesh, this.splashes.mesh);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2311,6 +2314,7 @@ export class Game {
     this.picnic?.update(dt);
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
+    this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
     this.updateHunt(dt, pos);
     if (this.world) {
       const flew = this.plane.update(dt, this.world);
@@ -2433,6 +2437,7 @@ export class Game {
     this.picnic?.dispose();
     this.fireflies?.dispose();
     this.leaves?.dispose();
+    this.splashes.dispose();
     this.plane.dispose();
     this.grass?.dispose();
     this.carWash?.dispose();
