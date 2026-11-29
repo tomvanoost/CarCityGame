@@ -82,6 +82,7 @@ import { Fireflies } from '../world/fireflies';
 import { Leaves } from '../world/leaves';
 import { Splashes } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
+import { Mist } from '../world/mist';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
 import { sameState } from './sameState';
@@ -238,6 +239,8 @@ export class Game {
   private fireflies?: Fireflies;
   /** Leaves and blossom drifting down from the trees near you. */
   private leaves?: Leaves;
+  /** Morning mist over the lake and the park pond. */
+  private mist?: Mist;
   /** Water drops when you drive through a puddle after the rain. */
   private splashes = new Splashes();
   /** Exhaust puffs and breath on cold mornings. */
@@ -480,6 +483,8 @@ export class Game {
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
     this.scene.add(this.leaves.mesh, this.splashes.mesh, this.vapour.points);
+    this.mist = new Mist(city.layout);
+    this.scene.add(this.mist.mesh);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2379,6 +2384,7 @@ export class Game {
     this.picnic?.update(dt);
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
+    this.mist?.update(dt, this.clock, this.camera.position);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
     {
       const live = !this.paused && !this.photo, pl = this.player;
@@ -2509,6 +2515,7 @@ export class Game {
     this.picnic?.dispose();
     this.fireflies?.dispose();
     this.leaves?.dispose();
+    this.mist?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();
     this.plane.dispose();
