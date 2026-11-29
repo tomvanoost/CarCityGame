@@ -10,7 +10,7 @@ export const CURB_COLOR = '#9d9991';
 const glslColor = (hex: string) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
 
 /** Shared GLSL helpers: value noise + anti-aliased masks. */
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);

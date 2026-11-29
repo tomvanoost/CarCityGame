@@ -2443,6 +2443,7 @@ export class Game {
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position);
+    this.lamps?.update(dt);
     // From the driver's seat you don't see your own roof.
     this.glints?.update(dt, !(this.cockpit && this.mode === 'driving'), this.camera, this.renderer.domElement.height);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);

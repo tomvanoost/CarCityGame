@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { CityLayout } from '../city/layout';
 import { groundHeight } from '../play/collision';
+import { NIGHT as NIGHT_U, NOISE } from '../city/materials';
+import { WEATHER } from './weather';
 
 /**
  * Optional soft evening light (🌙 button in the game): a warm, low sun, a deep-blue sky with a
@@ -211,6 +213,18 @@ export class StreetLamps {
       this.lamps.push({ x: p.x, z: p.z, glow: g, pool: q });
     });
     glow.count = pool.count = lamps.length;
+    // Puddle reflections: after rain each lamp's light shows as a soft shimmering streak in the puddles,
+    // stretching from the lamp towards you (only where the road shader draws a puddle).
+    this.reflect = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), this.reflectMat, n);
+    lamps.forEach((p, i) => {
+      const ox = Math.sin(p.rot), oz = Math.cos(p.rot), px = p.x + ox * 2.2, pz = p.z + oz * 2.2;
+      this.reflect.setMatrixAt(i, new THREE.Matrix4().makeTranslation(px, groundHeight(px, pz) + 0.07, pz));
+    });
+    this.reflect.count = lamps.length;
+    this.reflect.frustumCulled = false;
+    this.reflect.renderOrder = 2;
+    this.reflect.visible = false;
+    this.group.add(this.reflect);
     for (const im of [glow, pool]) {
       im.frustumCulled = false;
       im.renderOrder = 2;
@@ -218,6 +232,53 @@ export class StreetLamps {
       this.meshes.push(im);
     }
     this.group.visible = false;
+  }
+
+  private reflectMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uNight: NIGHT_U, uPuddles: WEATHER.puddles, uWet: WEATHER.wet },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+    side: THREE.DoubleSide, // laid flat on the road in the vertex shader, so either side can face up
+    vertexShader: `
+      varying vec3 vWorld;
+      varying vec2 vQ;
+      void main() {
+        // Lying on the road, from the lamp towards the camera: x across (2.4 m), y along (up to 18 m).
+        vec3 base = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec2 toCam = cameraPosition.xz - base.xz;
+        float d = length(toCam);
+        vec2 f = toCam / max(d, 0.001), r = vec2(f.y, -f.x);
+        float len = min(18.0, d * 0.8);
+        vec2 xz = base.xz + r * position.x * 2.4 + f * position.y * len;
+        vWorld = vec3(xz.x, base.y, xz.y);
+        vQ = vec2(position.x * 2.0, position.y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uTime, uNight, uPuddles, uWet;
+      varying vec3 vWorld;
+      varying vec2 vQ;
+      ${NOISE}
+      void main() {
+        // The same puddles as the road shader.
+        float pn = fbm(vWorld.xz * 0.11 + 3.1), pt = 0.7 - 0.08 * uPuddles;
+        float puddle = smoothstep(pt, pt + 0.05, pn) * smoothstep(0.0, 0.15, uPuddles);
+        // Wet asphalt reflects a little too (a long soft streak); the puddles like a mirror.
+        float mirror = max(puddle, 0.35 * smoothstep(0.1, 0.6, uWet));
+        if (mirror < 0.01) discard;
+        float across = exp(-vQ.x * vQ.x * 4.0);
+        float along = pow(1.0 - vQ.y, 0.7) * smoothstep(0.0, 0.05, vQ.y);
+        float shimmer = 0.75 + 0.25 * sin(vQ.y * 40.0 - uTime * 3.0 + vWorld.x * 0.7);
+        float a = min(1.0, mirror * across * along * shimmer * smoothstep(0.3, 0.8, uNight) * 2.2);
+        gl_FragColor = vec4(vec3(1.0, 0.78, 0.45) * a, a);
+      }`,
+  });
+  private reflect: THREE.InstancedMesh;
+
+  /** Every frame: the puddle reflections show only at night when there are puddles. */
+  update(dt: number) {
+    this.reflect.visible = (WEATHER.puddles.value > 0.05 || WEATHER.wet.value > 0.1) && NIGHT_U.value > 0.3;
+    if (this.reflect.visible) this.reflectMat.uniforms.uTime.value += dt;
   }
 
   /** How dark it is (0 = dusk, 1 = night): the lamps and their pools glow stronger as it gets darker. */
@@ -237,6 +298,7 @@ export class StreetLamps {
   }
 
   dispose() {
+    this.reflect.geometry.dispose(); this.reflectMat.dispose();
     for (const im of this.meshes) { im.geometry.dispose(); (im.material as THREE.Material).dispose(); }
     this.group.removeFromParent();
   }
