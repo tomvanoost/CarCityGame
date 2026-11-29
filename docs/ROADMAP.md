@@ -23,14 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Smaller traffic car files** (performance): the light traffic models (`_lod.glb`, ~430 kB each, ~24 k
-  triangles) could be built lighter in `scripts/build-vehicles.mjs` (e.g. 12 k triangles) — rebuild only the
-  `_lod` files and compare them up close; fewer bytes to download after the start and fewer triangles.
-
 - [ ] **Fireflies and a starry park at night** (graphics): a few soft glowing fireflies drifting over the park
   grass and the pond at night (one Points draw call, only near the park); nothing in the daytime.
 
 - [ ] **Postman job** (feature): deliver letters and parcels to a few houses (a route of 4–6 stops with a
   📮 marker each, like the pizza job, with the scooter or on foot); NL + EN.
+
+- [ ] **Smoother start of the game screen** (performance): measure the first seconds after the city shows
+  (frame times while shaders compile and people / traffic load) and spread the work so nothing stutters.
 
 (Add new ideas here, in order, for the next runs.)

@@ -1,9 +1,10 @@
 // Turns the downloaded Sketchfab vehicles (assets-src/sketchfab/raw) into game-ready models:
 //   public/models/vehicles/<id>.glb      detailed: ~110k triangles, textures max 1024 px (WebP)
-//   public/models/vehicles/<id>_lod.glb  light (traffic): ~24k triangles, smooth normals, colors baked into the
+//   public/models/vehicles/<id>_lod.glb  light (traffic): ~12k triangles, smooth normals, colors baked into the
 //                                        vertices, ONE mesh + ONE material = one draw call
 // and writes src/game/vehicles/sketchfabManifest.ts + the vehicle part of CREDITS.md.
-// Usage: node scripts/build-vehicles.mjs [id ...]
+// Usage: node scripts/build-vehicles.mjs [--lod-only] [id ...]
+//   --lod-only: rebuild only the light <id>_lod.glb files (the detailed models and wheels stay as they are).
 import { getBounds, normals, prune, transformMesh, weld } from '@gltf-transform/functions';
 import { autoColor, bakeToWorld, buildLod, finish, io, simplifyTo, triCount } from './lib/pipeline.mjs';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -32,6 +33,9 @@ const SIZES = {
   brandweer: 7.6, ambulance: 6.0,
   vespo: 1.85, 'hondo-cbr': 2.13, 'kawa-z900': 2.07, 'yamaho-r1': 2.06, harly: 2.6, 'beemer-gs': 2.27, dukati: 2.1,
 };
+/** Triangles of the light (traffic / parked) version; seen from 28 m on (closer, traffic cars swap to the detailed one).
+ *  A model whose thin parts fall apart at 12 k (a wing on struts, ...) gets "lodTris" in vehicle-fixes.json. */
+const LOD_TRIS = 12000, LOD_TRIS_BIKE = 6000;
 const BIKES = new Set(['vespo', 'hondo-cbr', 'kawa-z900', 'yamaho-r1', 'harly', 'beemer-gs', 'dukati']);
 
 mkdirSync(OUT, { recursive: true });
@@ -98,13 +102,28 @@ function markPaint(doc, paintNames = []) {
   return paint.length > 0;
 }
 
-const only = process.argv.slice(2);
+const LOD_ONLY = process.argv.includes('--lod-only');
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const [id, p] of Object.entries(picks)) {
   if (fixes[id]?.skip) { delete manifest[id]; console.log(id.padEnd(14), 'skipped:', fixes[id].skip); continue; }
   if (only.length && !only.includes(id)) continue;
   if (!existsSync(`${RAW}/${id}.glb`) && !existsSync(`${RAW}/${id}/scene.gltf`)) { console.log(id.padEnd(14), 'not downloaded'); continue; }
   try {
     const bike = BIKES.has(id);
+    if (LOD_ONLY) {
+      if (!manifest[id]) { console.log(id.padEnd(14), 'no detailed build yet: run without --lod-only first'); continue; }
+      const doc1 = await readRaw(id);
+      const d1 = await normalize(doc1, id);
+      autoColor(doc1, fixes[id]?.color ?? '#c8102e', fixes[id]?.paint ?? []);
+      await buildLod(doc1, d1.length);
+      await simplifyTo(doc1, fixes[id]?.lodTris ?? (bike ? LOD_TRIS_BIKE : LOD_TRIS), 0.01, false);
+      await doc1.transform(weld(), normals({ overwrite: true }));
+      const tris1 = triCount(doc1);
+      const size1 = await finish(doc1, `${OUT}/${id}_lod.glb`, { textures: false });
+      console.log(`${id.padEnd(14)} lod ${String(manifest[id].tris1).padStart(5)} -> ${String(tris1).padStart(5)} tris, ${(manifest[id].size1 / 1e3).toFixed(0)} -> ${(size1 / 1e3).toFixed(0)} KB`);
+      manifest[id] = { ...manifest[id], tris1, size1 };
+      continue;
+    }
     // Detailed version.
     const doc0 = await readRaw(id);
     const dims = await normalize(doc0, id);
@@ -120,7 +139,7 @@ for (const [id, p] of Object.entries(picks)) {
     const d1 = await normalize(doc1, id);
     autoColor(doc1, color, paintNames);
     await buildLod(doc1, d1.length);
-    await simplifyTo(doc1, bike ? 10000 : 24000, 0.01, false);
+    await simplifyTo(doc1, fixes[id]?.lodTris ?? (bike ? LOD_TRIS_BIKE : LOD_TRIS), 0.01, false);
     // Smooth normals (without them every triangle was shaded flat: a faceted, blotchy look).
     // Parts keep their own color, so the edges between body, windows and tyres stay crisp.
     await doc1.transform(weld(), normals({ overwrite: true }));

@@ -38,6 +38,16 @@
   },
   "hyundo-kono": {
     "color": "#2f5d8a",
-    "tris": 110000
+    "tris": 110000,
+    "lodTris": 40000
+  },
+  "porsha-911": {
+    "lodTris": 24000
+  },
+  "rangy-rover": {
+    "lodTris": 24000
+  },
+  "maxlaren": {
+    "lodTris": 24000
   }
 }
