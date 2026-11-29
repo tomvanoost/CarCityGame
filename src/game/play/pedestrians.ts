@@ -224,6 +224,9 @@ export class Pedestrians {
       p.tx = c.x; p.tz = c.z;
       return p;
     }
+    // No sidewalk near you (on the highways, in the countryside): the person waits out of sight instead of
+    // staying behind in the city, drawn and animated a kilometer away (31 k triangles seen from the A2).
+    if (p) { p.active = false; p.root.visible = false; }
     return p;
   }
 
@@ -323,7 +326,7 @@ export class Pedestrians {
 
     for (const p of this.people) {
       const dist = Math.hypot(p.x - fx, p.z - fz);
-      if (dist > 140) { this.spawn(p, fx, fz); continue; }
+      if (dist > 140 || !p.active) { this.spawn(p, fx, fz); continue; }
 
       // Step aside when a car drives at you.
       if (car && Math.abs(car.speed) > 0.5 && p.state !== 'dodge') {

@@ -23,15 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Cheaper city from the highways** (performance): from the A2 the city is still ~180 k triangles in
-  24 draw calls; measure which city meshes those are and hide or simplify the ones that are only a few
-  pixels from > 600 m outside the city; nothing may look worse.
-
 - [ ] **Soft car shadows at night under the street lamps** (graphics): at night your car gets a soft dark
   blob shadow under it when near a lamp (a single transparent plane, cheap), so it doesn't look like it
   floats.
 
 - [ ] **Hot chocolate stand by the frozen pond** (feature): on frozen mornings a small stand at the pond
   sells hot chocolate (€5): you hold a steaming mug for a minute and skate a bit faster; NL + EN.
+
+- [ ] **Fewer coin and turn-line draws outside the city** (performance): from the A2 the treasure coins
+  (6.8 k triangles) and the turn lines (6.2 k) are still drawn; hide what is far away and measure again.
 
 (Add new ideas here, in order, for the next runs.)
