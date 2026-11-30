@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Autumn leaves on the ground in the park** (graphics): a soft scatter of orange and yellow leaves on
-  the park grass under the trees (in the grass/terrain shader, by tree distance), no extra draws.
-
 - [ ] **Flower shop** (feature): buy a bunch of flowers (€8) at a small flower stall in the city and hold
   it; give it to a person on the street (they say thank you and wave), a 💐 sticker; NL + EN.
 
 - [ ] **Fewer draw calls for the park props** (performance): measure the draw calls of the small park things
   (benches, bins, lamp posts, signs) at the park and merge the ones that share a material; nothing may look
   worse.
+
+- [ ] **Soft light shafts through the trees** (graphics): low morning and evening sun shows a few soft
+  golden light shafts between the park trees (a handful of additive, camera-facing quads, one draw call),
+  only when the sun is low.
 
 (Add new ideas here, in order, for the next runs.)

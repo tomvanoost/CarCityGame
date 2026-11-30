@@ -104,14 +104,37 @@ function softRectTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+/**
+ * The soft round shadow under trees and bushes, with fallen autumn leaves scattered in it (yellow, orange,
+ * red and brown, more of them near the trunk). Each tree turns it differently, so the pattern doesn't repeat.
+ */
 function softDiscTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
   const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(0,0,0,0.9)'); grd.addColorStop(0.5, 'rgba(0,0,0,0.5)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  const grd = g.createRadialGradient(S / 2, S / 2, 8, S / 2, S / 2, S / 2);
+  // (The material is fully opaque now: the shadow's own softness is in these alphas.)
+  grd.addColorStop(0, 'rgba(0,0,0,0.54)'); grd.addColorStop(0.5, 'rgba(0,0,0,0.3)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  const colors = ['#e8a22a', '#d9752a', '#c4452a', '#b5862f', '#8a5a2e', '#f0c040'];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 70; i++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * S * 0.42;
+    const x = S / 2 + Math.cos(a) * r, y = S / 2 + Math.sin(a) * r;
+    g.save();
+    g.translate(x, y);
+    g.rotate(rnd() * Math.PI);
+    g.globalAlpha = 0.85 + rnd() * 0.15;
+    g.fillStyle = colors[Math.floor(rnd() * colors.length)];
+    g.beginPath(); g.ellipse(0, 0, 7 + rnd() * 3, 3.6 + rnd() * 1.6, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(90,50,20,0.5)'; g.lineWidth = 0.7; // a little vein
+    g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.stroke();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /**
@@ -148,9 +171,10 @@ function groundShadows(layout: CityLayout, models: Map<string, CityModel>, groun
     return /tree|pine|birch|willow|palm/i.test(p.model) ? 3.6 : /bush|hedge|shrub/i.test(p.model) ? 1.6 : 0;
   };
   const tList = layout.nature.map((p) => ({ p, d: tree(p) })).filter((t) => t.d > 0);
-  const tMesh = new THREE.InstancedMesh(plane, mat(softDiscTexture(), 0.6), Math.max(1, tList.length));
+  const tMesh = new THREE.InstancedMesh(plane, mat(softDiscTexture(), 1), Math.max(1, tList.length));
   tList.forEach(({ p, d }, i) => {
-    m.compose(pos.set(p.x, groundY(p) + 0.014, p.z), q.identity(), scl.set(d * p.scale, 1, d * p.scale));
+    // (Turned by the tree's own rotation, so the leaves lie differently under every tree.)
+    m.compose(pos.set(p.x, groundY(p) + 0.014, p.z), q.setFromAxisAngle(up, p.rot * 2.7 + p.x), scl.set(d * p.scale * 1.15, 1, d * p.scale * 1.15));
     tMesh.setMatrixAt(i, m);
   });
   tMesh.count = tList.length;
