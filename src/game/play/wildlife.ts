@@ -10,7 +10,7 @@ import { flatNormals } from '../../engine/flatNormals';
  * - little birds hopping and pecking on the park grass; they flutter up and land somewhere
  *   else when you come close (birds on the tree tops can't be seen from the game camera)
  * - a small flock flying circles over the park trees, flapping their wings
- * Every kind is one InstancedMesh (5 draw calls in total), and nothing is updated or drawn
+ * All kinds share one BatchedMesh (1 draw call in total), and nothing is updated or drawn
  * when the camera is far from the park.
  */
 
@@ -89,15 +89,24 @@ export const BIRD_EMOJI: Record<BirdKind, string> = { duck: 'ðŸ¦†', duckling: 'ð
 const DUCK = 1.6; // ducks a bit bigger than life, so kids can see them on the big pond
 const BIRD = 1.7;
 
+/** One kind of animal (or wing) inside the shared BatchedMesh: instance i of this part. */
+class Part {
+  constructor(private batch: THREE.BatchedMesh, private ids: number[]) {}
+  setMatrixAt(i: number, m: THREE.Matrix4) { this.batch.setMatrixAt(this.ids[i], m); }
+  getMatrixAt(i: number, m: THREE.Matrix4) { return this.batch.getMatrixAt(this.ids[i], m); }
+}
+
 export class Wildlife {
   readonly group = new THREE.Group();
   // Faceted through per-face normals (flatNormals) rather than flatShading: shares the instanced vertex-color shader.
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  private moms: THREE.InstancedMesh;
-  private kids: THREE.InstancedMesh;
-  private birds: THREE.InstancedMesh;
-  private wingL: THREE.InstancedMesh;
-  private wingR: THREE.InstancedMesh;
+  /** All the ducks, birds and wings in one draw call (they share the material). */
+  private batch: THREE.BatchedMesh;
+  private moms: Part;
+  private kids: Part;
+  private birds: Part;
+  private wingL: Part;
+  private wingR: Part;
   private ducklings: Duck[] = [];
   private ground: GroundBird[] = [];
   private flyers = 6;
@@ -138,20 +147,22 @@ export class Wildlife {
       }
     }
 
-    const make = (g: THREE.BufferGeometry, count: number) => {
-      const im = new THREE.InstancedMesh(flatNormals(g), this.material, Math.max(1, count));
-      im.count = count;
-      im.frustumCulled = false; // instances move around; the group is hidden when far away
-      this.group.add(im);
-      return im;
-    };
-    this.moms = make(duckGeometry(), 2);
-    this.kids = make(ducklingGeometry(), this.ducklings.length);
     const nBirds = this.ground.length + this.flyers;
-    this.birds = make(birdGeometry(), nBirds);
     const wing = wingGeometry();
-    this.wingR = make(wing, nBirds);
-    this.wingL = make(wing.clone().scale(-1, 1, 1), nBirds);
+    const geos = [duckGeometry(), ducklingGeometry(), birdGeometry(), wing, wing.clone().scale(-1, 1, 1)].map(flatNormals);
+    const counts = [2, this.ducklings.length, nBirds, nBirds, nBirds];
+    const verts = geos.reduce((n, g) => n + g.getAttribute('position').count, 0);
+    this.batch = new THREE.BatchedMesh(counts.reduce((a, b) => a + b, 0), verts, 0, this.material);
+    this.batch.frustumCulled = false; // instances move around; the group is hidden when far away
+    this.batch.perObjectFrustumCulled = false;
+    this.batch.sortObjects = false;
+    this.group.add(this.batch);
+    const parts = geos.map((g, k) => {
+      const geo = this.batch.addGeometry(g);
+      g.dispose();
+      return new Part(this.batch, Array.from({ length: counts[k] }, () => this.batch.addInstance(geo)));
+    });
+    [this.moms, this.kids, this.birds, this.wingR, this.wingL] = parts;
   }
 
   /** A random spot on the park grass, away from the pond. */
@@ -176,7 +187,7 @@ export class Wildlife {
     return { x, z, heading, speed: Math.abs(speed) * rad };
   }
 
-  private put(im: THREE.InstancedMesh, i: number, x: number, y: number, z: number, yaw: number, roll = 0, pitch = 0, scale = 1) {
+  private put(im: Part, i: number, x: number, y: number, z: number, yaw: number, roll = 0, pitch = 0, scale = 1) {
     this.e.set(pitch, yaw, roll, 'YXZ');
     this.q.setFromEuler(this.e);
     this.p.set(x, y, z);
@@ -308,11 +319,10 @@ export class Wildlife {
       this.put(this.wingR, i, x + ox, y + 0.22, z + oz, heading, bank + flap, 0, 1.8);
       this.put(this.wingL, i, x - ox, y + 0.22, z - oz, heading, bank - flap, 0, 1.8);
     }
-    for (const im of [this.moms, this.kids, this.birds, this.wingL, this.wingR]) im.instanceMatrix.needsUpdate = true;
   }
 
   dispose() {
-    for (const im of [this.moms, this.kids, this.birds, this.wingL, this.wingR]) im.geometry.dispose();
+    this.batch.dispose();
     this.material.dispose();
     this.group.removeFromParent();
   }

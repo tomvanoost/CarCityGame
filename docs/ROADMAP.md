@@ -23,15 +23,16 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer draw calls for the park props** (performance): measure the draw calls of the small park things
-  (benches, bins, lamp posts, signs) at the park and merge the ones that share a material; nothing may look
-  worse.
-
 - [ ] **Soft light shafts through the trees** (graphics): low morning and evening sun shows a few soft
   golden light shafts between the park trees (a handful of additive, camera-facing quads, one draw call),
   only when the sun is low.
 
 - [ ] **Library book reading corner** (feature): in the library a cozy chair; sit down and a short picture
   story (3 pages with emoji pictures and big text, NL + EN) opens; a 📖 sticker after the first story.
+
+- [ ] **Texture atlas for the city's Sketchfab props** (performance): the ~32 Sketchfab prop parts (benches,
+  bins, lamps, signs...) are each one InstancedMesh with their own small texture, so they can't be merged yet.
+  Pack their textures into one atlas in `scripts/build-models.mjs` so props with the same material settings can
+  share one draw call; nothing may look worse.
 
 (Add new ideas here, in order, for the next runs.)
