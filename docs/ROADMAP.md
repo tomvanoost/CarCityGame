@@ -23,14 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Sledding hill** (feature): on frozen mornings a small snowy hill in the park where you can sit on
-  a sled and slide down (press the button at the top), with a 🛷 sticker; NL + EN.
-
 - [ ] **Mirrors at a lower frame rate** (performance): render each wing mirror every other frame (left on
   even, right on odd frames) into its own small render target and show the last image, halving their cost
   (~1 M triangles per frame now); check it still looks smooth.
 
 - [ ] **Stars twinkle and a shooting star now and then** (graphics): at night the stars in the sky shader
   twinkle softly, and every minute or so a shooting star streaks across (in the sky shader, no extra draws).
+
+- [ ] **Bird feeder in the garden** (feature): hang a bird feeder (€15) by your house's garden; small birds
+  come and peck at it, and the first time you see one a 🐦 sticker; NL + EN.
 
 (Add new ideas here, in order, for the next runs.)

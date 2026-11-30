@@ -348,6 +348,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'feed' ? `🥕 ${t('feedAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.price)}`
         : c.kind === 'paintShop' ? `🎨 ${t('paintShop')}`
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
+        : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
         : c.kind === 'picnicNeed' ? `🧺 ${t('picnicNeedBtn')}`
         : c.kind === 'throwPlane' ? `✈️ ${t('throwPlane')}`
         : c.kind === 'ride' ? `${c.ride === 'wheel' ? '🎡' : c.ride === 'balloon' ? '🎈' : c.ride === 'sandboard' ? '🏂' : c.ride === 'boat' ? '⛴️' : c.ride === 'skate' ? '🛹' : '🎠'} ${t(c.ride === 'wheel' ? 'rideWheel' : c.ride === 'balloon' ? 'rideBalloon' : c.ride === 'sandboard' ? 'rideSandboard' : c.ride === 'boat' ? 'rideBoat' : c.ride === 'skate' ? 'rideSkate' : 'rideCarousel')}${c.price ? ` ${euro(c.price)}` : ''}`

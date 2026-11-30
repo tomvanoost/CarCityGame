@@ -18,16 +18,17 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, c
   paint(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), color);
 
 /** The emptiest spot in the park: as far as possible from trees, things, paths and the pond. */
-function pickSpot(L: CityLayout) {
+export function pickSpot(L: CityLayout, avoid: { x: number; z: number; r: number }[] = [], margin = 12) {
   const r = L.park.rect, pd = L.park.pond;
   const near: { x: number; z: number }[] = [...L.nature, ...L.props].filter((p) => p.x > r.x0 - 10 && p.x < r.x1 + 10 && p.z > r.z0 - 10 && p.z < r.z1 + 10);
   const rects = [...L.paths, ...L.colliders].filter((c) => c.x1 > r.x0 && c.x0 < r.x1 && c.z1 > r.z0 && c.z0 < r.z1);
   let best = { x: (r.x0 + r.x1) / 2, z: r.z0 + 14, score: -1 };
-  for (let x = r.x0 + 12; x <= r.x1 - 12; x += 2) {
-    for (let z = r.z0 + 12; z <= r.z1 - 12; z += 2) {
+  for (let x = r.x0 + margin; x <= r.x1 - margin; x += 2) {
+    for (let z = r.z0 + margin; z <= r.z1 - margin; z += 2) {
       let s = Math.hypot(x - pd.x, z - pd.z) - pd.r - 4;
       for (const p of near) s = Math.min(s, Math.hypot(x - p.x, z - p.z) - 2);
       for (const c of rects) s = Math.min(s, Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1)) - 3);
+      for (const a of avoid) s = Math.min(s, Math.hypot(x - a.x, z - a.z) - a.r);
       if (s > best.score) best = { x, z, score: s };
     }
   }

@@ -26,6 +26,7 @@ import { Treehouse } from './treehouse';
 import { IcePond } from './icePond';
 import { HOT_CHOC_PRICE, HOT_CHOC_TIME, HotChocStand, mugGeometry } from './hotChocolate';
 import { Snowman } from './snowman';
+import { SledHill } from './sledHill';
 import { PLANE_STICKER_M, PaperPlane } from './paperPlane';
 import { HUNT_BONUS, HUNT_COIN_REWARD, TeamHunt, parseHunt } from './teamHunt';
 import { CarWash, WASH_PRICE, WASH_TIME } from './carWash';
@@ -45,7 +46,7 @@ import { CROPS, Garden, HARVEST, cropOf, growth, type CropId } from './garden';
 import { SANDBOARD_END, SANDBOARD_FRONT, SANDBOARD_PRICE, SANDBOARD_TOP, Sandboard } from './sandboard';
 import { FIREWORKS_FRONT, FIREWORKS_PRICE, FIREWORKS_STAND, Fireworks } from './fireworks';
 import { Beach, FLOAT_FRONT, FLOAT_PRICE, floatGeometry } from './beach';
-type RideKind = FairRide | 'balloon' | 'sandboard' | 'boat' | 'skate' | 'picnic';
+type RideKind = FairRide | 'balloon' | 'sandboard' | 'boat' | 'skate' | 'picnic' | 'sled';
 import { COIN_COUNT, COIN_REWARD, Coins } from './coins';
 import { turnLinesMesh } from './turnLines';
 import { LibraryBuilding, QUIZ_REWARD, today } from './library';
@@ -265,6 +266,8 @@ export class Game {
   private chimneys: THREE.Vector3[] = [];
   /** The snowman you can build by the frozen pond. */
   private snowman?: Snowman;
+  /** The sledding hill in the park (frozen mornings). */
+  private sledHill?: SledHill;
   private steamTmp = [new THREE.Vector3(), new THREE.Vector3()];
   private skateTold = false;
   private treeSave = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
@@ -513,6 +516,10 @@ export class Game {
     this.scene.add(this.hotChoc.group);
     this.snowman = new Snowman(city.layout);
     this.scene.add(this.snowman.group);
+    // The sledding hill: on an empty spot of the park, away from the treehouse and the pond.
+    const th = this.treehouse!.group.position, pd = city.layout.park.pond;
+    this.sledHill = new SledHill(city.layout, [{ x: th.x, z: th.z, r: 8 }, { x: pd.x, z: pd.z, r: pd.r + 10 }]);
+    this.scene.add(this.sledHill.group);
     this.scene.add(this.plane.mesh);
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
@@ -1390,6 +1397,21 @@ export class Game {
       awardSticker('sandboard');
       return;
     }
+    if (kind === 'sled') {
+      // Sledding is free: sit on the sled at the top and slide down.
+      if (!this.sledHill) return;
+      const { seat, duration } = this.sledHill.board();
+      const a = this.avatar, scale = 0.9;
+      seat.add(a.root);
+      a.root.position.copy(seatedRootPosition(new THREE.Vector3(), scale)).add(new THREE.Vector3(0, 0.12, -0.15));
+      a.root.rotation.set(0, 0, 0);
+      a.root.scale.setScalar(scale);
+      a.setTallGear(false);
+      a.play('SitDown', { once: true, fade: 0.2, then: null });
+      this.ride = { kind, t: 0, dur: duration, exit: this.sledHill.end, from: this.sledHill.center };
+      awardSticker('sledder');
+      return;
+    }
     if (kind === 'picnic') {
       // Picnic: one basket from your bag; sit on the blanket facing the pond, the ducks come over.
       if (!this.picnic || p.picnicBaskets <= 0) return;
@@ -1435,6 +1457,7 @@ export class Game {
     else if (this.ride.kind === 'boat') this.boat?.leave();
     else if (this.ride.kind === 'sandboard') this.sandboard?.leave();
     else if (this.ride.kind === 'picnic') this.picnic?.leave();
+    else if (this.ride.kind === 'sled') this.sledHill?.leave();
     else this.funFair?.leave();
     const wasBoard = this.ride.kind === 'sandboard' || this.ride.kind === 'skate';
     this.ride = null;
@@ -1700,6 +1723,8 @@ export class Game {
     if (this.picnic && Math.hypot(p.x - this.picnic.spot.x, p.z - this.picnic.spot.z) < 2.8) {
       return this.profile.picnicBaskets > 0 ? { kind: 'ride', ride: 'picnic', price: 0 } : { kind: 'picnicNeed' };
     }
+    // Sledding hill (frozen mornings): at its foot.
+    if (this.sledHill?.group.visible && this.mode === 'walking' && Math.hypot(p.x - this.sledHill.front.x, p.z - this.sledHill.front.z) < 2.6) return { kind: 'ride', ride: 'sled', price: 0 };
     // Snowman (only on frozen mornings, until it is finished).
     if (this.snowman?.group.visible && this.snowman.stage < 3 && this.mode === 'walking' && Math.hypot(p.x - this.snowman.spot.x, p.z - this.snowman.spot.z) < 2.6) return { kind: 'snowman', stage: this.snowman.stage };
     // Hot chocolate stand (only on frozen mornings).
@@ -2522,6 +2547,8 @@ export class Game {
       this.icePond.update(this.clock);
       if (this.hotChoc) this.hotChoc.group.visible = this.icePond.frozen;
       this.snowman?.update(dt, this.icePond.frozen);
+      this.sledHill?.update(dt, this.icePond.frozen);
+      if (this.sledHill && !this.player.extraGround) { const sh = this.sledHill; this.player.extraGround = (x, z) => sh.groundAt(x, z); }
       this.hotChocTimer = Math.max(0, this.hotChocTimer - dt);
       if (this.wildlife) this.wildlife.frozen = this.icePond.frozen;
       const pl = this.player;
@@ -2678,6 +2705,7 @@ export class Game {
     this.icePond?.dispose();
     this.hotChoc?.dispose();
     this.snowman?.dispose();
+    this.sledHill?.dispose();
     this.glints?.dispose();
     this.splashes.dispose();
     this.vapour.dispose();

@@ -24,6 +24,8 @@ export class Player {
   onIce = false;
   /** Warm hot chocolate in your hand: you skate a bit faster. */
   iceBoost = false;
+  /** Extra ground height (e.g. the snowy sledding hill), so you walk up and over it. */
+  extraGround: ((x: number, z: number) => number) | null = null;
   private vx = 0;
   private vz = 0;
   /** Has the rubber duck float: floats higher and swims faster. */
@@ -95,7 +97,7 @@ export class Player {
     // In the lake you sink in as it gets deeper (only head and shoulders stay above the water).
     const depth = swimDepth(this.x, this.z, this.hasFloat ? 0.75 : 1.05);
     this.swimming = depth > 0.55;
-    const gy = groundHeight(this.x, this.z) - depth + (this.onIce ? 0.31 : 0);
+    const gy = groundHeight(this.x, this.z) - depth + (this.onIce ? 0.31 : 0) + (this.extraGround?.(this.x, this.z) ?? 0);
     if (this.swimming) jump = false;
     if (jump && this.grounded) {
       this.vy = JUMP * (this.jumpBoost > 0 ? 1.45 : 1);
