@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHADOW_ONLY_LAYER } from '../../engine/nearShadows';
 
 export const SKY = {
   zenith: new THREE.Color('#4f9ee8'),
@@ -153,6 +154,8 @@ export class Sun {
     this.hemi = new THREE.HemisphereLight('#cfe6ff', '#6b8a55', 0.75);
     // Soft shadow edges (PCF blur radius; the same number of samples, so it costs nothing extra).
     this.light.shadow.radius = 4.5;
+    // The shadow camera also sees the shadow-only copies (see NearShadows).
+    this.light.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
   }

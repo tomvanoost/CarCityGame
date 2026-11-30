@@ -2606,6 +2606,7 @@ export class Game {
     this.avatar.root.visible = !(this.cockpit && this.mode === 'driving') && !this.binoc && !this.treeUp && !this.firstPersonWalk(); // (first person / binoculars / treehouse: you look from your own eyes)
     this.funFair?.update(dt);
     this.trafficLights?.update(dt);
+    this.trafficLights?.updateShadows(this.focus.x, this.focus.z);
     this.balloon?.update(dt);
     if (this.skate && (this.ride?.kind === 'skate' || Math.hypot(this.focus.x - this.city.layout.pois.skatePark.x, this.focus.z - this.city.layout.pois.skatePark.z) < 120)) this.skate.update(dt);
     if (this.boat && (this.ride?.kind === 'boat' || Math.hypot(this.focus.x - BOAT_FRONT.x, this.focus.z - (BOAT_FRONT.z + 200)) < 600)) this.boat.update(dt);

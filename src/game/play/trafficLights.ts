@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NearShadows } from '../../engine/nearShadows';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRID_BLOCKS, WIDE_LANES, isWideLine } from '../city/layout';
 import { groundHeight } from './collision';
@@ -100,6 +101,8 @@ export class TrafficLights {
   private junctions: Junction[] = [];
   private byNode = new Map<number, Junction>();
   private lamps: THREE.InstancedMesh;
+  /** Shadows only from the poles near the camera. */
+  private shadows: NearShadows[] = [];
   private time = 0;
 
   constructor(private graph: RoadGraph) {
@@ -192,9 +195,10 @@ export class TrafficLights {
       if (!heads.length) continue;
       const m = new THREE.InstancedMesh(pole(heads), poleMat, mats.length);
       mats.forEach((mm, i) => m.setMatrixAt(i, mm));
-      m.castShadow = true;
       m.instanceMatrix.needsUpdate = true;
-      this.group.add(m);
+      const sh = new NearShadows(m);
+      this.shadows.push(sh);
+      this.group.add(m, sh.proxy);
     }
     this.group.add(...arrowMeshes);
     this.lamps.instanceMatrix.needsUpdate = true;
@@ -232,6 +236,9 @@ export class TrafficLights {
   }
 
   hasLights(node: number) { return this.byNode.has(node); }
+
+  /** Shadows follow the camera: only the poles near (x, z) cast them. */
+  updateShadows(x: number, z: number) { for (const s of this.shadows) s.update(x, z); }
 
   update(dt: number) {
     this.time += dt;
