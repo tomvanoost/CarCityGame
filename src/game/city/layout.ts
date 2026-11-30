@@ -93,6 +93,8 @@ export interface CityLayout {
     iceCream: { x: number; z: number; front: { x: number; z: number } };
     /** Post office stand in the park, opposite the ice cream stand (the treasure map). */
     postOffice: { x: number; z: number; front: { x: number; z: number } };
+    /** Book return box beside the post office stand (bring the library books here); `front` = where you stand. */
+    bookDrop: { x: number; z: number; front: { x: number; z: number } };
     /** Skate park (half-pipe across X, open towards ±Z) in the park's south-east part; `front` = where to start. */
     skatePark: { x: number; z: number; front: { x: number; z: number } };
     /** Supermarket on a shops block near home: building middle, its entrance (+Z side), the parking lot. */
@@ -522,6 +524,7 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
   L.nature = L.nature.filter((n) => !clearPo(n.x, n.z));
   L.colliders = L.colliders.filter((c) => !(c.knock && clearPo((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)));
   L.colliders.push({ x0: po.x - 1.5, z0: po.z - 1.1, x1: po.x + 2.2, z1: po.z + 1.1 });
+  L.colliders.push({ x0: po.x - 3.0, z0: po.z + 0.1, x1: po.x - 1.8, z1: po.z + 1.0 }); // the book return box
 
   // ---------- bus stops: six blocks in a ring around the middle; a shelter on the sidewalk facing the road ----------
   const busStops: { x: number; z: number; rot: number; stop: { x: number; z: number } }[] = [];
@@ -607,6 +610,7 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
     apartment: apartment!,
     iceCream: { x: ic.x, z: ic.z, front: { x: ic.x, z: ic.z + 2.4 } },
     postOffice: { x: po.x, z: po.z, front: { x: po.x, z: po.z + 2.4 } },
+    bookDrop: { x: po.x - 2.4, z: po.z + 0.55, front: { x: po.x - 2.4, z: po.z + 2.1 } },
     skatePark: { x: skX, z: skZ, front: { x: skX, z: skZ + 6 } },
     supermarket,
     petShop,

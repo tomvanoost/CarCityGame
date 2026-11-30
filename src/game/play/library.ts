@@ -3,6 +3,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { CityLayout } from '../city/layout';
 import { groundHeight } from './collision';
 
+/** Money for bringing a pile of library books to the book return box. */
+export const BOOK_RETURN_REWARD = 15;
+
+/** A pile of three library books, to carry in your hand (y up, about 25 cm). */
+export function bookPileGeometry(): THREE.BufferGeometry {
+  const parts = ['#e5484d', '#1f8fe0', '#ffd400'].map((col, i) =>
+    paint(new THREE.BoxGeometry(0.2 - i * 0.015, 0.05, 0.15).rotateY((i - 1) * 0.18).translate(0, 0.03 + i * 0.052, 0), col));
+  return mergeGeometries(parts)!;
+}
+
 /** Money for each right answer (each question pays once a day). */
 export const QUIZ_REWARD = 10;
 /** Questions per round. */

@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Library book return job** (feature): at the reading chair you can take a pile of library books
-  to bring back; deliver them to a drop-off box in the city (marker on the minimap) for a small reward and a
-  thank-you toast. NL + EN, works with touch and controllers.
-
 - [ ] **No shadows from small far-away things** (performance): measure which small objects (bushes, props,
   traffic cars) still cast shadows far from the camera, and let only the ones within ~60 m cast them; write
   the shadow-pass numbers in `docs/PROGRESS.md`. Nothing nearby may look worse.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Twinkling city lights seen from the A2 at night** (graphics): from the highways the far city and
   towns get a soft carpet of tiny warm lights (points in one draw call) that fade in after sunset; hidden
   by day and up close.
+
+- [ ] **Bakery bread delivery** (feature): at the bakery you can take a warm basket of bread to the
+  hot chocolate stand or the ice cream stand (arrow + minimap like the book job) for a small reward and a
+  happy toast. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

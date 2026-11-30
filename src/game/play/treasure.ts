@@ -83,6 +83,12 @@ export function postOfficeMesh(layout: CityLayout) {
   box(0.5, 0.7, 0.4, 1.9, 0.95, 0.6, '#e5484d');
   box(0.08, 0.6, 0.08, 1.9, 0.3, 0.6, '#5a5f66');
   box(0.3, 0.05, 0.05, 1.9, 1.1, 0.81, '#1c1d20');
+  // The library's book return box on the other side: blue, with a slot and a big white book on the front.
+  box(1.1, 1.0, 0.8, -2.4, 0.5, 0.55, '#2f6fd0');
+  box(1.2, 0.12, 0.9, -2.4, 1.06, 0.55, '#23466e');
+  box(0.7, 0.07, 0.04, -2.4, 0.85, 0.97, '#1c1d20'); // slot
+  for (const s of [-1, 1]) parts.push(paint(new THREE.BoxGeometry(0.24, 0.3, 0.03).rotateY(s * -0.25).translate(-2.4 + s * 0.12, 0.45, 0.97), '#ffffff')); // open book
+  box(0.03, 0.3, 0.035, -2.4, 0.45, 0.985, '#e5484d');
   const mesh = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
   mesh.position.set(po.x, groundHeight(po.x, po.z), po.z);
   mesh.castShadow = true;
