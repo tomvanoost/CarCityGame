@@ -588,6 +588,19 @@ button, input { font: inherit; color: inherit; }
 .quiz-done { margin-top: 8px; }
 .quiz-card h3 { text-transform: none; letter-spacing: 0; color: inherit; font-size: 20px; }
 
+/* 📖 Picture story in the library's reading chair. */
+.story-card { text-align: center; background: #fffaf0; }
+.story-picture { font-size: 76px; margin: 8px 0; }
+.story-text { font-size: 21px; font-weight: 800; line-height: 1.35; min-height: 88px; margin: 6px 4px 10px; }
+.story-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.story-dots span { width: 12px; height: 12px; border-radius: 50%; background: #d7dee8; }
+.story-dots span.on { background: #8e5bd9; }
+.story-nav { display: flex; gap: 10px; }
+.story-nav .story-prev { flex: 0 0 72px; font-size: 24px; }
+.story-nav .story-prev:disabled { opacity: 0.35; }
+.story-nav .btn-primary { flex: 1; }
+.story-end { font-size: 20px; font-weight: 900; color: #8e5bd9; margin: 12px 0 4px; }
+
 /* Second context button (e.g. brush an animal), above the first one. */
 .context-btn.ctx-alt { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 142px); background: #ff8a2b; box-shadow: 0 6px 0 #d96a10, var(--shadow); animation: none; }
 .context-btn.ctx-alt[hidden] { display: none; }

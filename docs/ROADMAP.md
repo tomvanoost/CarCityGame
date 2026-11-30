@@ -23,9 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Library book reading corner** (feature): in the library a cozy chair; sit down and a short picture
-  story (3 pages with emoji pictures and big text, NL + EN) opens; a 📖 sticker after the first story.
-
 - [ ] **Texture atlas for the city's Sketchfab props** (performance): the ~32 Sketchfab prop parts (benches,
   bins, lamps, signs...) are each one InstancedMesh with their own small texture, so they can't be merged yet.
   Pack their textures into one atlas in `scripts/build-models.mjs` so props with the same material settings can
@@ -34,5 +31,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Heat shimmer on the desert road** (graphics): around midday a faint wobbling mirage just above the
   desert asphalt far ahead (a few low transparent strips with a gentle shader ripple, one draw call), only in the
   desert and only in sunny weather.
+
+- [ ] **Library book return job** (feature): at the reading chair you can take a pile of library books
+  to bring back; deliver them to a drop-off box in the city (marker on the minimap) for a small reward and a
+  thank-you toast. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

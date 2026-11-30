@@ -54,9 +54,27 @@ function signTexture() {
   return t;
 }
 
+/**
+ * Picture stories in the reading chair: `pages` pages each. The texts are in i18n as `story_<n>_title`
+ * and `story_<n>_<page>` (page 1..pages); `emoji` is each page's picture.
+ */
+export const STORIES: { n: number; emoji: string[] }[] = [
+  { n: 1, emoji: ['🐢🏁', '🐢🚗💨', '🐢🎉'] },
+  { n: 2, emoji: ['🦆🌧️', '🦆☂️🐥', '🌈🦆🐥🐥'] },
+  { n: 3, emoji: ['🌙⭐', '🚀✨', '🛏️😴'] },
+  { n: 4, emoji: ['🐶🎾', '🐶🌳🔍', '🐶🎾💛'] },
+];
+
+/** Where the reading chair stands, next to the library (building-local: x, z; it faces +Z). */
+const CHAIR = { x: -6.4, z: 2.6 };
+
 /** The little library on the lake town square: brick walls, big windows with bookshelves, steps and a sign. */
 export class LibraryBuilding {
   readonly group = new THREE.Group();
+  /** The reading chair: where you sit (your hips), where you stand to sit down, and the chair itself. */
+  readonly seat = new THREE.Object3D();
+  readonly readSpot: { x: number; z: number };
+  readonly chair: { x: number; z: number };
 
   constructor(layout: CityLayout) {
     const lb = layout.pois.library;
@@ -81,6 +99,23 @@ export class LibraryBuilding {
     // A giant open book on the roof.
     for (const s of [-1, 1]) parts.push(paint(new THREE.BoxGeometry(1.5, 0.08, 1.9).rotateZ(s * 0.35).translate(s * 0.72, 6.65, 0), '#ffffff'));
     box(0.12, 0.3, 1.9, 0, 6.45, 0, '#e5484d');
+    // A cozy reading corner beside the library: a soft armchair on a round rug, a little table with a
+    // lamp and a pile of books.
+    const cx = CHAIR.x, cz = CHAIR.z;
+    parts.push(paint(new THREE.CylinderGeometry(1.5, 1.5, 0.03, 20).translate(cx + 0.4, 0.14, cz + 0.4), '#e9a23b'));
+    box(1.2, 0.42, 1.0, cx, 0.21, cz, '#8e5bd9'); // seat base
+    box(1.0, 0.16, 0.85, cx, 0.5, cz + 0.05, '#b48cf0'); // cushion
+    box(1.2, 0.9, 0.24, cx, 0.75, cz - 0.42, '#8e5bd9'); // back
+    for (const s of [-1, 1]) box(0.2, 0.32, 1.0, cx + s * 0.55, 0.58, cz, '#7a49c4'); // arm rests
+    for (const [dx, dz] of [[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]]) box(0.1, 0.08, 0.1, cx + dx, 0.04, cz + dz, '#5a3a1e');
+    const tx = cx + 1.25;
+    parts.push(paint(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 14).translate(tx, 0.62, cz), '#7a4a2a'));
+    parts.push(paint(new THREE.CylinderGeometry(0.05, 0.08, 0.6, 8).translate(tx, 0.3, cz), '#5a3a1e'));
+    parts.push(paint(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6).translate(tx - 0.08, 0.87, cz - 0.08), '#3e4a5a'));
+    parts.push(paint(new THREE.ConeGeometry(0.2, 0.22, 12, 1, true).translate(tx - 0.08, 1.12, cz - 0.08), '#ffe6a3'));
+    ['#e5484d', '#1f8fe0', '#16b862'].forEach((col, i) => box(0.3 - i * 0.03, 0.06, 0.22, tx + 0.1, 0.68 + i * 0.06, cz + 0.1, col));
+    this.seat.position.set(cx, 0.62, cz + 0.05);
+    this.group.add(this.seat);
     const mesh = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -89,6 +124,12 @@ export class LibraryBuilding {
     this.group.add(mesh, sign);
     this.group.position.set(lb.x, groundHeight(lb.x, lb.z), lb.z);
     this.group.rotation.y = lb.rot;
+    const toWorld = (x: number, z: number) => {
+      const c = Math.cos(lb.rot), s = Math.sin(lb.rot);
+      return { x: lb.x + x * c + z * s, z: lb.z - x * s + z * c };
+    };
+    this.chair = toWorld(CHAIR.x, CHAIR.z);
+    this.readSpot = toWorld(CHAIR.x, CHAIR.z + 1.6);
   }
 
   dispose() {

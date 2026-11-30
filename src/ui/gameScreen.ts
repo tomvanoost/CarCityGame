@@ -25,7 +25,7 @@ import { toast } from './toast';
 const JOB_EMOJI: Record<string, string> = { delivery: '📦', taxi: '🚕', pizza: '🍕', bus: '🚌', post: '📮' };
 import { sameState } from '../game/play/sameState';
 import { addPhoto, downloadPhoto, loadPhotos } from './photos';
-import { quizRound } from '../game/play/library';
+import { quizRound, STORIES } from '../game/play/library';
 import { CROPS } from '../game/play/garden';
 import { awardSticker } from './stickers';
 import { BigMap, Minimap, renderBaseMap, type MapPlaces } from './cityMap';
@@ -349,6 +349,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'paintShop' ? `🎨 ${t('paintShop')}`
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
         : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
+        : c.kind === 'ride' && c.ride === 'read' ? `📖 ${t('readStory')}`
         : c.kind === 'picnicNeed' ? `🧺 ${t('picnicNeedBtn')}`
         : c.kind === 'throwPlane' ? `✈️ ${t('throwPlane')}`
         : c.kind === 'ride' ? `${c.ride === 'wheel' ? '🎡' : c.ride === 'balloon' ? '🎈' : c.ride === 'sandboard' ? '🏂' : c.ride === 'boat' ? '⛴️' : c.ride === 'skate' ? '🛹' : '🎠'} ${t(c.ride === 'wheel' ? 'rideWheel' : c.ride === 'balloon' ? 'rideBalloon' : c.ride === 'sandboard' ? 'rideSandboard' : c.ride === 'boat' ? 'rideBoat' : c.ride === 'skate' ? 'rideSkate' : 'rideCarousel')}${c.price ? ` ${euro(c.price)}` : ''}`
@@ -452,7 +453,7 @@ export const gameScreen: Screen = (root, nav) => {
     onCoin: (n, total) => toast(`🪙 ${t('coinFound')} ${n}/${total}`),
     onMission: (m) => toast(`${m.emoji} ${t('missionDone')} ${missionText(m)}`),
     onJobDone: (job) => { if (job.kind === 'pizza') toast(job.hot ? t('pizzaHot') : t('pizzaThanks')); if (job.kind === 'bus') toast(`🚌 ${t('busDone')}`); if (job.kind === 'post') toast(`📮 ${t('postDone')}`); },
-    onPlace: (place) => (place === 'iceCream' ? openIceCream() : place === 'supermarket' ? openSupermarket() : place === 'petShop' ? openPetShop() : place === 'paintShop' ? openPaintShop() : place === 'bakery' ? openBakery() : place === 'library' ? openLibrary() : place === 'garden' ? openGarden() : openPanel(place)),
+    onPlace: (place) => (place === 'iceCream' ? openIceCream() : place === 'supermarket' ? openSupermarket() : place === 'petShop' ? openPetShop() : place === 'paintShop' ? openPaintShop() : place === 'bakery' ? openBakery() : place === 'library' ? openLibrary() : place === 'reading' ? openStory() : place === 'garden' ? openGarden() : openPanel(place)),
     onMessage: (key, n) => toast(n ? `${t(key)} ${euro(n)}` : t(key)),
     onPhotoKey: () => { if (panel.hidden) snap(); },
     onPlayer: (kind, name) => toast(t(kind === 'joined' ? 'mpJoined' : kind === 'left' ? 'mpLeft' : 'mpFound').replace('{name}', name)),
@@ -739,6 +740,42 @@ export const gameScreen: Screen = (root, nav) => {
         h('div', { class: 'quiz-answers' }, ...answers),
         feedback,
         next,
+      ));
+    };
+    show();
+    panel.hidden = false;
+    render();
+  }
+
+  let storyNext = Math.floor(Math.random() * STORIES.length);
+  /**
+   * 📖 Reading chair by the library: a short picture story (3 pages: a big emoji picture and big text),
+   * flipped with big arrow buttons. A different story each time; the 📖 sticker after the first one.
+   */
+  function openStory() {
+    touch.reset();
+    const close = () => { panel.hidden = true; game.stopReading(); render(); };
+    const story = STORIES[storyNext++ % STORIES.length];
+    let page = 0;
+    const show = () => {
+      const last = page === story.emoji.length - 1;
+      if (last) awardSticker('reader');
+      const key = (k: string) => `story_${story.n}_${k}` as TKey;
+      fillPanel(h('div', { class: 'card place-card story-card' },
+        h('div', { class: 'place-head' },
+          h('h2', {}, `📖 ${t(key('title'))}`),
+          h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
+        ),
+        h('div', { class: 'quiz-picture story-picture' }, story.emoji[page]),
+        h('p', { class: 'story-text' }, t(key(String(page + 1)))),
+        h('div', { class: 'story-dots' }, ...story.emoji.map((_, i) => h('span', { class: i === page ? 'on' : '' }))),
+        h('div', { class: 'story-nav' },
+          h('button', { class: 'btn btn-big story-prev', disabled: page === 0, 'aria-label': t('back'), onclick: () => { page--; show(); } }, '◀'),
+          last
+            ? h('button', { class: 'btn btn-primary btn-big story-again', onclick: () => openStory() }, `📖 ${t('storyAgain')}`)
+            : h('button', { class: 'btn btn-primary btn-big story-next', onclick: () => { page++; show(); } }, `${t('quizNext')} ▶`),
+        ),
+        ...(last ? [h('p', { class: 'story-end' }, `🌟 ${t('storyEnd')} 🌟`), h('button', { class: 'btn btn-big quiz-done', onclick: close }, t('continuePlaying'))] : []),
       ));
     };
     show();

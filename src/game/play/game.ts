@@ -48,7 +48,7 @@ import { CROPS, Garden, HARVEST, cropOf, growth, type CropId } from './garden';
 import { SANDBOARD_END, SANDBOARD_FRONT, SANDBOARD_PRICE, SANDBOARD_TOP, Sandboard } from './sandboard';
 import { FIREWORKS_FRONT, FIREWORKS_PRICE, FIREWORKS_STAND, Fireworks } from './fireworks';
 import { Beach, FLOAT_FRONT, FLOAT_PRICE, floatGeometry } from './beach';
-type RideKind = FairRide | 'balloon' | 'sandboard' | 'boat' | 'skate' | 'picnic' | 'sled';
+type RideKind = FairRide | 'balloon' | 'sandboard' | 'boat' | 'skate' | 'picnic' | 'sled' | 'read';
 import { COIN_COUNT, COIN_REWARD, Coins } from './coins';
 import { turnLinesMesh } from './turnLines';
 import { LibraryBuilding, QUIZ_REWARD, today } from './library';
@@ -211,7 +211,7 @@ export interface GameEvents {
   /** The paper plane landed: how far it flew, your best, and whether that's a new record. */
   onPlane?(meters: number, best: number, record: boolean): void;
   /** Player walked into the house/apartment. */
-  onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden'): void;
+  onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
   onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
@@ -1412,6 +1412,19 @@ export class Game {
       awardSticker('sandboard');
       return;
     }
+    if (kind === 'read') {
+      // Reading chair by the library (free): sit down; the story stays open until you close it.
+      if (!this.library) return;
+      const a = this.avatar, scale = 0.9;
+      this.library.seat.add(a.root);
+      a.root.position.copy(seatedRootPosition(new THREE.Vector3(), scale));
+      a.root.rotation.set(0, 0, 0);
+      a.root.scale.setScalar(scale);
+      a.setTallGear(false);
+      a.play('SitDown', { once: true, fade: 0.2, then: null });
+      this.ride = { kind, t: 0, dur: Infinity, exit: this.library.readSpot, from: this.library.chair };
+      return;
+    }
     if (kind === 'sled') {
       // Sledding is free: sit on the sled at the top and slide down.
       if (!this.sledHill) return;
@@ -1473,7 +1486,7 @@ export class Game {
     else if (this.ride.kind === 'sandboard') this.sandboard?.leave();
     else if (this.ride.kind === 'picnic') this.picnic?.leave();
     else if (this.ride.kind === 'sled') this.sledHill?.leave();
-    else this.funFair?.leave();
+    else if (this.ride.kind !== 'read') this.funFair?.leave();
     const wasBoard = this.ride.kind === 'sandboard' || this.ride.kind === 'skate';
     this.ride = null;
     const a = this.avatar;
@@ -1770,6 +1783,7 @@ export class Game {
     if (Math.hypot(p.x - L.pois.supermarket.front.x, p.z - L.pois.supermarket.front.z) < 4) return { kind: 'supermarket' };
     if (near(L.pois.petShop.front)) return { kind: 'petShop' };
     if (near(L.pois.bakery.front)) return { kind: 'bakery' };
+    if (this.library && this.mode === 'walking' && Math.hypot(p.x - this.library.readSpot.x, p.z - this.library.readSpot.z) < 2.2) return { kind: 'ride', ride: 'read', price: 0 };
     if (near(L.pois.library.front)) return { kind: 'library' };
     // Picnic blanket by the pond: sit down with a basket (or a hint where to buy one).
     if (this.picnic && Math.hypot(p.x - this.picnic.spot.x, p.z - this.picnic.spot.z) < 2.8) {
@@ -1839,6 +1853,7 @@ export class Game {
         break;
       case 'ride':
         this.startRide(c.ride, c.price);
+        if (c.ride === 'read' && this.ride?.kind === 'read') { this.paused = true; this.events.onPlace('reading'); }
         break;
       case 'treasureMap': {
         // One free map a week; the chest moves every Monday.
@@ -2206,6 +2221,12 @@ export class Game {
 
   /** Close the house panel / map and continue playing. */
   resume() { this.paused = false; }
+
+  /** The story book was closed: stand up from the reading chair. */
+  stopReading() {
+    this.paused = false;
+    if (this.ride?.kind === 'read') this.endRide();
+  }
 
   /** 📷 Photo mode on / off: everything stops, the camera turns around the car (or you) by dragging. */
   setPhotoMode(on: boolean) {

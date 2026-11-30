@@ -559,6 +559,7 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
   const lbX = LAKE_TOWN.x + 22, lbZ = LAKE_TOWN.z - 22;
   L.colliders.push({ x0: lbX - 4.6, z0: lbZ - 3.6, x1: lbX + 4.6, z1: lbZ + 3.6 });
   const library = { x: lbX, z: lbZ, rot: 0, front: { x: lbX, z: lbZ + 5.4 } };
+  L.colliders.push({ x0: lbX - 7.1, z0: lbZ + 2.0, x1: lbX - 5.7, z1: lbZ + 3.1 }); // its reading chair
 
   // ---------- fun fair in the park's north-west corner (away from the pond and the paths) ----------
   const pr = L.park.rect;
