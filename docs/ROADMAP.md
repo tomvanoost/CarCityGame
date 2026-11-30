@@ -23,15 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Snowman building** (feature): on frozen mornings, a snowy patch by the pond where you can roll a
-  snowman (press the button three times: base, middle, head with a carrot nose); it stays until the
-  morning is over; a ☃️ sticker; NL + EN.
-
 - [ ] **Lighter cockpit view** (performance): in first person the player's car (47 draw calls, ~109 k
   triangles incl. the interior) is drawn in the main view and both mirrors; measure and hide parts that
   can't be seen from the seat (under the car, the engine, the far side's wheels) in the mirrors.
 
 - [ ] **Chimney smoke in the towns on cold mornings** (graphics): thin soft smoke rising from a few town
   house chimneys between 5:00 and 10:00 (reuse the vapour sprites, a handful of chimneys near you only).
+
+- [ ] **Sledding hill** (feature): on frozen mornings a small snowy hill in the park where you can sit on
+  a sled and slide down (press the button at the top), with a 🛷 sticker; NL + EN.
 
 (Add new ideas here, in order, for the next runs.)
