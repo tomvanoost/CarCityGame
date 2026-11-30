@@ -6,6 +6,7 @@ import {
   bridgeHeight, desertAmount, duneHeight, footbridgeHeight, outskirtsHeight,
 } from './outskirts';
 import { flatNormals } from '../../engine/flatNormals';
+import { splitCells } from '../../engine/splitCells';
 import { NIGHT } from './materials';
 import type { Field, TownBuilding } from './towns';
 
@@ -315,9 +316,16 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
         }`);
   };
   structMat.customProgramCacheKey = () => 'townStruct1';
-  const structures = new THREE.Mesh(track(st.build()), structMat);
-  structures.castShadow = true;
-  structures.receiveShadow = true;
+  // In 500 m cells: the towns, farms and bridges are spread over 4 km, and as one mesh all of them went
+  // into every shadow update and every view (see splitCells).
+  const structGeo = st.build();
+  const structures = splitCells(structGeo, 500).map((g) => {
+    const m = new THREE.Mesh(track(g), structMat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  });
+  structGeo.dispose();
 
   // ---------- water: the lake and the stream ----------
   const lakeGeo = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, -0.01, LAKE.z);
@@ -364,7 +372,11 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   const natMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
   const extras: THREE.Mesh[] = [];
   // Faceted through per-face normals (flatNormals) instead of flatShading: shares the plain vertex-color shader.
-  if (cactusParts.length) extras.push(new THREE.Mesh(track(flatNormals(mergeGeometries(cactusParts)!)), natMat));
+  if (cactusParts.length) {
+    const cacti = flatNormals(mergeGeometries(cactusParts)!);
+    for (const g of splitCells(cacti, 500)) extras.push(new THREE.Mesh(track(g), natMat)); // the desert is 1.7 km wide
+    cacti.dispose();
+  }
   if (rockParts.length) extras.push(new THREE.Mesh(track(flatNormals(mergeGeometries(rockParts)!)), natMat));
   for (const m of extras) { m.castShadow = true; m.receiveShadow = true; }
 
@@ -416,8 +428,17 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   };
   placeSails();
   group.userData.update = (dt: number) => { spin -= dt * 0.6; placeSails(); };
+  // Chunks entirely beyond `far` (the fog) can't be seen: don't draw them (nor their shadows).
+  const chunks = [...structures, ...extras];
+  for (const m of chunks) if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+  group.userData.cull = (x: number, z: number, far: number) => {
+    for (const m of chunks) {
+      const s = m.geometry.boundingSphere!;
+      m.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < far;
+    }
+  };
 
-  group.add(groundMesh, roads, highways, structures, water, overlay, sails, ...extras);
+  group.add(groundMesh, roads, highways, ...structures, water, overlay, sails, ...extras);
   return group;
 }
 

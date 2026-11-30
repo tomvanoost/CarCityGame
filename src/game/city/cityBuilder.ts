@@ -554,6 +554,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
       // Light version beyond buildingLod, a plain box deep in the fog (75% of the fog distance), nothing beyond it.
       buildings.updateLod(cam.x, cam.y, cam.z, quality.buildingLod, quality.fogFar * 1.05, Math.max(quality.buildingLod * 2, quality.fogFar * 0.75));
       sfInst.update(cam.x, cam.y, cam.z);
+      outskirts.userData.cull?.(cam.x, cam.z, quality.fogFar * 1.05);
       nature.updateLod(cam.x, cam.y, cam.z, quality.natureLod, quality.natureMax);
     },
     dispose() {
