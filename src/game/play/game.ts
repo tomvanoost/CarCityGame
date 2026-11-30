@@ -92,6 +92,7 @@ import { Splashes } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
 import { Mist } from '../world/mist';
 import { SunShafts } from '../world/sunShafts';
+import { HeatShimmer } from '../world/heatShimmer';
 import { townChimneys } from '../city/outskirtsBuilder';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
@@ -252,6 +253,7 @@ export class Game {
   /** Morning mist over the lake and the park pond. */
   private mist?: Mist;
   private sunShafts?: SunShafts;
+  private heatShimmer?: HeatShimmer;
   /** Water drops when you drive through a puddle after the rain. */
   private splashes = new Splashes();
   /** Exhaust puffs and breath on cold mornings. */
@@ -539,6 +541,8 @@ export class Game {
     this.scene.add(this.mist.mesh);
     this.sunShafts = new SunShafts(city.layout);
     this.scene.add(this.sunShafts.mesh);
+    this.heatShimmer = new HeatShimmer();
+    this.scene.add(this.heatShimmer.mesh);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2654,6 +2658,7 @@ export class Game {
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position, this.icePond?.frozen);
     this.sunShafts?.update(dt, this.clock, this.camera.position, this.weather?.amount ?? 0);
+    this.heatShimmer?.update(dt, this.clock, this.camera, this.weather?.amount ?? 0);
     this.lamps?.update(dt);
     // Frozen pond: walk onto it and you skate; 5 seconds of skating = the sticker.
     if (this.icePond && this.player) {
@@ -2822,6 +2827,7 @@ export class Game {
     this.leaves?.dispose();
     this.mist?.dispose();
     this.sunShafts?.dispose();
+    this.heatShimmer?.dispose();
     for (const rt of Object.values(this.mirrorRT)) rt.dispose();
     if (this.mirrorBlit) { this.mirrorBlit.mat.dispose(); (this.mirrorBlit.scene.children[0] as THREE.Mesh).geometry.dispose(); }
     this.treehouse?.dispose();
