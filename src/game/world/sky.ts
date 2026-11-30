@@ -67,7 +67,23 @@ export function createSky(): THREE.Mesh {
         // Stars: tiny twinkling points high in the night sky.
         vec3 sd = d * 260.0, cell = floor(sd);
         float hs = hash31(cell);
-        float star = hs > 0.9965 ? smoothstep(0.32, 0.0, length(fract(sd) - 0.5)) * (0.65 + 0.35 * sin(uTime * 2.5 + hs * 300.0)) : 0.0;
+        // Each star twinkles at its own pace, now and then dipping almost out; a few are a bit blue or warm.
+        float tw = sin(uTime * (1.6 + fract(hs * 7919.0) * 3.4) + hs * 300.0) * 0.5 + 0.5;
+        float star = hs > 0.9965 ? smoothstep(0.32, 0.0, length(fract(sd) - 0.5)) * (0.35 + 0.65 * tw * tw) : 0.0;
+        vec3 starCol = mix(vec3(1.0), fract(hs * 3571.0) > 0.5 ? vec3(0.75, 0.85, 1.0) : vec3(1.0, 0.88, 0.7), step(0.7, fract(hs * 911.0)));
+        // A shooting star now and then: every ~40 s a bright streak crosses a random part of the upper sky (0.8 s).
+        float P = 40.0, slot = floor(uTime / P), st = uTime - slot * P;
+        float meteor = 0.0;
+        if (st < 0.8) {
+          float az = hash21(vec2(slot, 1.7)) * 6.2832, el = mix(0.45, 1.0, hash21(vec2(slot, 4.3)));
+          vec3 start = normalize(vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el)));
+          vec3 side = normalize(cross(start, vec3(0.0, 1.0, 0.0)));
+          vec3 vel = normalize(side + vec3(0.0, -0.45, 0.0)) * 0.55; // across and a little down
+          vec3 head = normalize(start + vel * st), tail = normalize(start + vel * max(0.0, st - 0.22));
+          vec3 ab = head - tail; float k = clamp(dot(d - tail, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+          float dist = length(d - (tail + ab * k));
+          meteor = smoothstep(0.0035, 0.0, dist) * k * k * sin(st / 0.8 * 3.1416);
+        }
         // Clouds: soft fbm patches on a sky plane, drifting with the wind; thinner towards the horizon.
         float cloud = 0.0, shade = 0.0;
         if (d.y > 0.0) {
@@ -79,7 +95,8 @@ export function createSky(): THREE.Mesh {
         vec3 cloudDay = mix(vec3(1.0), vec3(0.78, 0.82, 0.88), shade * 0.6) + sunCol * pow(s, 6.0) * 0.4;
         vec3 cloudSunset = mix(mix(vec3(1.0, 0.62, 0.62), vec3(1.0, 0.72, 0.5), s), horizon * 1.2, 0.3); // pink, orange towards the sun
         vec3 cloudCol = mix(mix(cloudDay, cloudSunset, low), zenith * 1.8 + vec3(0.02), night);
-        col += vec3(1.0) * star * night * smoothstep(0.03, 0.25, d.y) * (1.0 - cloud) * 1.6;
+        col += starCol * star * night * smoothstep(0.03, 0.25, d.y) * (1.0 - cloud) * 1.6;
+        col += vec3(1.0, 0.97, 0.9) * meteor * night * smoothstep(0.05, 0.3, d.y) * (1.0 - cloud) * 3.0;
         col = mix(col, cloudCol, cloud * mix(0.92, 0.6, night));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
