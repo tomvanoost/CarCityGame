@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
-const MAX = 48;
+const MAX = 96;
 
-interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; s0: number; s1: number; a: number }
+interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; s0: number; s1: number; a: number; grey?: number }
 
 /** How cold the morning is (0..1) at this game time (minutes since midnight): from 5:00, gone by 10:00. */
 export function morningChill(clock: number): number {
@@ -13,7 +13,7 @@ export function morningChill(clock: number): number {
 
 /**
  * Cold mornings: small soft white puffs of vapour from your car's exhaust (not from electric cars),
- * and a little cloud of breath now and then while you walk. One Points draw call with up to 48 soft
+ * and a little cloud of breath now and then while you walk. One Points draw call with up to 96 soft
  * round sprites that grow, rise and fade; hidden (no draw call) when nothing is puffing.
  */
 export class Vapour {
@@ -22,6 +22,8 @@ export class Vapour {
   private pos = new Float32Array(MAX * 3);
   private size = new Float32Array(MAX);
   private alpha = new Float32Array(MAX);
+  /** 1 = white vapour, lower = grey smoke. */
+  private shade = new Float32Array(MAX).fill(1);
   private geo = new THREE.BufferGeometry();
   private mat: THREE.ShaderMaterial;
   private carry = 0;
@@ -32,27 +34,29 @@ export class Vapour {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('shade', new THREE.BufferAttribute(this.shade, 1).setUsage(THREE.DynamicDrawUsage));
     this.mat = new THREE.ShaderMaterial({
       uniforms: { uScale: { value: 500 } },
       transparent: true, depthWrite: false,
       vertexShader: `
-        attribute float size, alpha;
+        attribute float size, alpha, shade;
         uniform float uScale;
-        varying float vA;
+        varying float vA, vShade;
         void main() {
           vA = alpha;
+          vShade = shade;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = clamp(uScale * size / -mv.z, 1.0, 160.0);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        varying float vA;
+        varying float vA, vShade;
         void main() {
           float d = length(gl_PointCoord - 0.5) * 2.0;
           // A soft round cloud: dense in the middle, fading to nothing at the edge.
           float a = pow(max(0.0, 1.0 - d * d), 1.3) * vA;
           if (a < 0.01) discard;
-          gl_FragColor = vec4(vec3(0.97, 0.98, 1.0), a);
+          gl_FragColor = vec4(vec3(0.97, 0.98, 1.0) * vShade, a);
         }`,
     });
     this.points = new THREE.Points(this.geo, this.mat);
@@ -79,8 +83,8 @@ export class Vapour {
     if (steam.length && this.steamT <= 0) {
       this.steamT = 0.35;
       for (const { p, big } of steam) {
-        this.add({ x: p.x + (Math.random() - 0.5) * 0.06, y: p.y, z: p.z + (Math.random() - 0.5) * 0.06, vx: (Math.random() - 0.5) * 0.1, vy: 0.35, vz: (Math.random() - 0.5) * 0.1,
-          age: 0, life: big ? 2 : 1.4, s0: big ? 0.2 : 0.05, s1: big ? 1.0 : 0.25, a: big ? 0.5 : 0.45 });
+        this.add({ x: p.x + (Math.random() - 0.5) * 0.06, y: p.y, z: p.z + (Math.random() - 0.5) * 0.06, vx: (Math.random() - 0.5) * 0.1, vy: big ? 0.7 : 0.35, vz: (Math.random() - 0.5) * 0.1,
+          age: 0, life: big ? 3.5 : 1.4, s0: big ? 0.5 : 0.05, s1: big ? 2.6 : 0.25, a: big ? 0.65 : 0.45, grey: big ? 0.72 : 1 });
       }
     }
     if (chill > 0.05 && car) {
@@ -127,12 +131,13 @@ export class Vapour {
       this.pos[n * 3] = p.x; this.pos[n * 3 + 1] = p.y; this.pos[n * 3 + 2] = p.z;
       this.size[n] = p.s0 + (p.s1 - p.s0) * Math.sqrt(k);
       this.alpha[n] = p.a * Math.min(1, k * 8) * Math.pow(1 - k, 1.5);
+      this.shade[n] = p.grey ?? 1;
       n++;
     }
     this.points.visible = n > 0;
     if (!n) return;
     this.geo.setDrawRange(0, n);
-    for (const name of ['position', 'size', 'alpha']) (this.geo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
+    for (const name of ['position', 'size', 'alpha', 'shade']) (this.geo.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
     this.mat.uniforms.uScale.value = viewportHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   }
 

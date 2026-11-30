@@ -474,6 +474,24 @@ function gableHouse(t: Tris, P: ReturnType<typeof placer>, w: number, d: number,
 /** The window panes of the town houses (also how the evening shader finds them). */
 const TOWN_GLASS = '#2b3542';
 
+/**
+ * The chimney on a gable house / farmhouse (on the right roof slope, towards the back), in building space:
+ * where it stands on the roof, and its top. Shared with the morning chimney smoke.
+ */
+function chimneyLocal(b: TownBuilding) {
+  const rh = b.w * 0.55, x = b.w * 0.22, z = -b.d * 0.18;
+  const roofY = b.h + rh * (1 - Math.abs(x) / (b.w / 2));
+  return { x, z, y0: roofY - 0.4, y1: b.h + rh + 0.7 };
+}
+
+/** World positions of the tops of the town chimneys (for the smoke on cold mornings). */
+export function townChimneys(layout: CityLayout): THREE.Vector3[] {
+  return layout.towns.buildings.filter((b) => b.style === 'gable' || b.style === 'farmhouse').map((b) => {
+    const c = chimneyLocal(b), [x, y, z] = placer(b)(c.x, c.y1 + 0.1, c.z);
+    return new THREE.Vector3(x, y, z); // (the town buildings stand at their raw height, like the mesh)
+  });
+}
+
 function addBuilding(t: Tris, b: TownBuilding) {
   const P = placer(b), zf = b.d / 2 + 0.03;
   const glass = TOWN_GLASS, frame = '#f4f1ea';
@@ -481,6 +499,10 @@ function addBuilding(t: Tris, b: TownBuilding) {
     case 'gable':
     case 'farmhouse': {
       const rh = gableHouse(t, P, b.w, b.d, b.h, b.color, b.roof);
+      // A little brick chimney with a darker cap.
+      const ch = chimneyLocal(b);
+      lbox(t, P, ch.x, (ch.y0 + ch.y1) / 2, ch.z, 0.7, ch.y1 - ch.y0, 0.7, '#a0523a');
+      lbox(t, P, ch.x, ch.y1 + 0.06, ch.z, 0.85, 0.12, 0.85, '#5a3a2e');
       const floors = Math.max(1, Math.floor(b.h / 3)), cols = b.w > 8.5 ? 3 : 2;
       for (let f = 0; f < floors; f++) {
         for (let c = 0; c < cols; c++) {

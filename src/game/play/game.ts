@@ -88,6 +88,7 @@ import { Leaves } from '../world/leaves';
 import { Splashes } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
 import { Mist } from '../world/mist';
+import { townChimneys } from '../city/outskirtsBuilder';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
 import { sameState } from './sameState';
@@ -260,6 +261,8 @@ export class Game {
   /** The hot chocolate stand on the frozen pond's bank, and seconds left with a warm mug in your hand. */
   private hotChoc?: HotChocStand;
   private hotChocTimer = 0;
+  /** Tops of the town chimneys (smoke on cold mornings, from about half of them, only near you). */
+  private chimneys: THREE.Vector3[] = [];
   /** The snowman you can build by the frozen pond. */
   private snowman?: Snowman;
   private steamTmp = [new THREE.Vector3(), new THREE.Vector3()];
@@ -515,6 +518,7 @@ export class Game {
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
     this.scene.add(this.leaves.mesh, this.splashes.mesh, this.vapour.points);
+    this.chimneys = townChimneys(city.layout).filter((_, i) => i % 2 === 0);
     this.mist = new Mist(city.layout);
     this.scene.add(this.mist.mesh);
     if (this.grassRadius > 0) {
@@ -2134,6 +2138,13 @@ export class Game {
   private steamSpots(): { p: THREE.Vector3; big: boolean }[] {
     const out: { p: THREE.Vector3; big: boolean }[] = [];
     if (this.hotChoc?.group.visible && Math.hypot(this.focus.x - this.hotChoc.front.x, this.focus.z - this.hotChoc.front.z) < 80) out.push({ p: this.hotChoc.steamAt(this.steamTmp[0]), big: true });
+    // Chimney smoke in the towns on cold mornings: the (at most 6) nearest smoking chimneys within 180 m.
+    if (morningChill(this.clock) > 0.1) {
+      const f = this.focus;
+      const near = this.chimneys.filter((c) => Math.abs(c.x - f.x) < 180 && Math.abs(c.z - f.z) < 180)
+        .sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, 6);
+      for (const c of near) out.push({ p: c, big: true });
+    }
     if (this.hotChocTimer > 0 && this.mode === 'walking' && this.player) {
       const pl = this.player;
       out.push({ p: this.steamTmp[1].set(pl.x + Math.sin(pl.heading) * 0.25 + Math.cos(pl.heading) * 0.2, pl.y + 1.15, pl.z + Math.cos(pl.heading) * 0.25 - Math.sin(pl.heading) * 0.2), big: false });

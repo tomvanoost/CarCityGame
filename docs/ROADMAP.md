@@ -23,14 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Chimney smoke in the towns on cold mornings** (graphics): thin soft smoke rising from a few town
-  house chimneys between 5:00 and 10:00 (reuse the vapour sprites, a handful of chimneys near you only).
-
 - [ ] **Sledding hill** (feature): on frozen mornings a small snowy hill in the park where you can sit on
   a sled and slide down (press the button at the top), with a 🛷 sticker; NL + EN.
 
 - [ ] **Mirrors at a lower frame rate** (performance): render each wing mirror every other frame (left on
   even, right on odd frames) into its own small render target and show the last image, halving their cost
   (~1 M triangles per frame now); check it still looks smooth.
+
+- [ ] **Stars twinkle and a shooting star now and then** (graphics): at night the stars in the sky shader
+  twinkle softly, and every minute or so a shooting star streaks across (in the sky shader, no extra draws).
 
 (Add new ideas here, in order, for the next runs.)
