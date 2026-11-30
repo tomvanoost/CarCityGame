@@ -6,6 +6,7 @@ import {
   bridgeHeight, desertAmount, duneHeight, footbridgeHeight, outskirtsHeight,
 } from './outskirts';
 import { flatNormals } from '../../engine/flatNormals';
+import { NIGHT } from './materials';
 import type { Field, TownBuilding } from './towns';
 
 const GRASS = new THREE.Color('#74ad52');
@@ -291,6 +292,29 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   for (const b of T.bales) st.cyl(b.x, b.z, 0.7, 0.7, 0, 1.2, '#e2c46a', 10);
   // Double-sided: palm leaves and the sails are seen from both sides.
   const structMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
+  // Evening: warm light behind about two thirds of the town windows (the panes have one glass color; each
+  // window decides by a hash of where it is whether it's lit), so the towns don't look empty after dark.
+  structMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uNight = NIGHT;
+    const g = new THREE.Color(TOWN_GLASS);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTownPos;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvTownPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uNight;
+        varying vec3 vTownPos;
+        float townHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          float glass = 1.0 - step(0.012, length(vColor.rgb - vec3(${g.r.toFixed(4)}, ${g.g.toFixed(4)}, ${g.b.toFixed(4)})));
+          // One decision per window: cells about a window wide and a floor high.
+          vec2 cell = floor(vec2(vTownPos.x + vTownPos.z, vTownPos.y / 3.0) / vec2(1.6, 1.0));
+          float lit = step(0.33, townHash(cell + 0.5));
+          totalEmissiveRadiance += vec3(1.0, 0.55, 0.2) * glass * lit * smoothstep(0.25, 0.75, uNight) * 0.45;
+        }`);
+  };
+  structMat.customProgramCacheKey = () => 'townStruct1';
   const structures = new THREE.Mesh(track(st.build()), structMat);
   structures.castShadow = true;
   structures.receiveShadow = true;
@@ -447,9 +471,12 @@ function gableHouse(t: Tris, P: ReturnType<typeof placer>, w: number, d: number,
   return rh;
 }
 
+/** The window panes of the town houses (also how the evening shader finds them). */
+const TOWN_GLASS = '#2b3542';
+
 function addBuilding(t: Tris, b: TownBuilding) {
   const P = placer(b), zf = b.d / 2 + 0.03;
-  const glass = '#2b3542', frame = '#f4f1ea';
+  const glass = TOWN_GLASS, frame = '#f4f1ea';
   switch (b.style) {
     case 'gable':
     case 'farmhouse': {
