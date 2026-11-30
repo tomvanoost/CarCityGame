@@ -23,13 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Cheaper far tree billboards** (performance): the far tree billboards are ~80 k triangles in 6 draw
-  calls even in small views; measure how many are behind the fog / out of view and skip them (per-tile culling).
-
 - [ ] **Autumn leaves on the ground in the park** (graphics): a soft scatter of orange and yellow leaves on
   the park grass under the trees (in the grass/terrain shader, by tree distance), no extra draws.
 
 - [ ] **Flower shop** (feature): buy a bunch of flowers (€8) at a small flower stall in the city and hold
   it; give it to a person on the street (they say thank you and wave), a 💐 sticker; NL + EN.
+
+- [ ] **Fewer draw calls for the park props** (performance): measure the draw calls of the small park things
+  (benches, bins, lamp posts, signs) at the park and merge the ones that share a material; nothing may look
+  worse.
 
 (Add new ideas here, in order, for the next runs.)

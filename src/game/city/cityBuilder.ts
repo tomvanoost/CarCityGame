@@ -117,8 +117,10 @@ function softDiscTexture() {
 /**
  * Soft contact shadows on the ground ("ambient occlusion" feel, no post-processing): a blurred dark
  * rectangle around the foot of every building and a soft round blob under every tree and bush.
- * Two instanced meshes (2 draw calls), drawn just above the ground.
+ * Two instanced meshes (2 draw calls), drawn just above the ground. Only the ~9 k shadows within
+ * SHADOW_NEAR of the camera are drawn (refreshed every 40 m you move): far ones are a pixel or less.
  */
+const SHADOW_NEAR = 220;
 function groundShadows(layout: CityLayout, models: Map<string, CityModel>, groundY: (p: Placement) => number, track: <T extends { dispose(): void }>(x: T) => T) {
   const group = new THREE.Group();
   const mat = (tex: THREE.Texture, opacity: number) => track(new THREE.MeshBasicMaterial({ map: track(tex), transparent: true, depthWrite: false, opacity, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -153,7 +155,29 @@ function groundShadows(layout: CityLayout, models: Map<string, CityModel>, groun
   });
   tMesh.count = tList.length;
   for (const im of [bMesh, tMesh]) { im.renderOrder = 1; im.receiveShadow = false; im.castShadow = false; im.frustumCulled = false; group.add(im); }
-  return group;
+  // Keep every shadow's matrix and position; each refresh packs the near ones into the first instances.
+  const all = [bMesh, tMesh].map((im) => {
+    const mats: THREE.Matrix4[] = [], xs: number[] = [], zs: number[] = [];
+    for (let i = 0; i < im.count; i++) { const mm = new THREE.Matrix4(); im.getMatrixAt(i, mm); mats.push(mm); xs.push(mm.elements[12]); zs.push(mm.elements[14]); }
+    return { im, mats, xs, zs };
+  });
+  let lastX = Infinity, lastZ = Infinity;
+  const refresh = (cx: number, cz: number) => {
+    if (Math.abs(cx - lastX) < 40 && Math.abs(cz - lastZ) < 40) return;
+    lastX = cx; lastZ = cz;
+    const r2 = SHADOW_NEAR * SHADOW_NEAR;
+    for (const a of all) {
+      let n = 0;
+      for (let i = 0; i < a.mats.length; i++) {
+        const dx = a.xs[i] - cx, dz = a.zs[i] - cz;
+        if (dx * dx + dz * dz < r2) a.im.setMatrixAt(n++, a.mats[i]);
+      }
+      a.im.count = n;
+      a.im.visible = n > 0;
+      a.im.instanceMatrix.needsUpdate = true;
+    }
+  };
+  return { group, refresh };
 }
 
 /**
@@ -328,7 +352,8 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   for (const p of oldNature) nature.add(p, groundY(p));
   for (const p of layout.props) nature.add(p, top);
   group.add(track(buildings.mesh), track(nature.mesh));
-  group.add(groundShadows(layout, models, groundY, track));
+  const shadows = groundShadows(layout, models, groundY, track);
+  group.add(shadows.group);
 
   // ---------- towers ----------
   // Each tower = podium (2 floors, slightly wider) + main shaft, and tall towers get a
@@ -492,6 +517,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
       return true;
     },
     update(cam, dt) {
+      shadows.refresh(cam.x, cam.z);
       water.uTime.value += dt;
       if (knockables.active) knockables.update(dt, cam);
       outskirts.userData.update?.(dt); // windmill sails
