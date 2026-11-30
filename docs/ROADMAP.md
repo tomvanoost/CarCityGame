@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Bakery bread delivery** (feature): at the bakery you can take a warm basket of bread to the
-  hot chocolate stand or the ice cream stand (arrow + minimap like the book job) for a small reward and a
-  happy toast. NL + EN, works with touch and controllers.
-
 - [ ] **Lighter shadow pass for the city's merged meshes** (performance): the merged static city meshes
   are the biggest shadow casters (65–100 k triangles per shadow update); split them into chunks or give the
   shadow pass a simpler version, so far parts outside the shadow area are skipped. Measure before / after.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Fireflies of light on the lake at night** (graphics): soft reflections of the lake town's lights
   shimmering on the lake water at night (a few additive streaks in one draw call, gently wobbling), hidden by
   day and far away.
+
+- [ ] **Postcard from the lake town** (feature): at the post office stand you can buy a postcard (€3)
+  and post it in the lake town's letterbox (arrow + minimap); a cheerful toast and a ✉️ sticker. NL + EN,
+  works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

@@ -11,6 +11,8 @@ export const BAKERY: { id: BakeryId; emoji: string; price: number }[] = [
   { id: 'cookie', emoji: '🍪', price: 3 }, // a little of both
 ];
 export const BAKERY_TIME = 60;
+/** Money for bringing a basket of fresh bread from the bakery to the ice cream stand in the park. */
+export const BREAD_DELIVERY_REWARD = 12;
 
 const paint = (g: THREE.BufferGeometry, color: string) => {
   const geo = g.index ? g.toNonIndexed() : g;
@@ -20,6 +22,18 @@ const paint = (g: THREE.BufferGeometry, color: string) => {
   geo.deleteAttribute('uv');
   return geo;
 };
+
+/** A little wicker basket with fresh bread, to carry in your hand (y up, about 20 cm). */
+export function breadBasketGeometry(): THREE.BufferGeometry {
+  const parts = [
+    paint(new THREE.CylinderGeometry(0.11, 0.085, 0.09, 10).translate(0, 0.045, 0), '#b57a3c'), // basket
+    paint(new THREE.TorusGeometry(0.1, 0.008, 4, 14, Math.PI).translate(0, 0.09, 0), '#8a5a2b'), // handle
+    paint(new THREE.CapsuleGeometry(0.03, 0.12, 3, 8).rotateZ(Math.PI / 2).rotateY(0.4).translate(0, 0.11, 0.02), '#d99a4e'), // a long loaf
+    paint(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.7, 1).translate(-0.05, 0.1, -0.03), '#c9853e'), // rolls
+    paint(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.7, 1).translate(0.05, 0.1, -0.035), '#e0a95e'),
+  ];
+  return mergeGeometries(parts)!;
+}
 
 /** The treat to hold in your hand (built standing up, about 10-15 cm). */
 export function bakeryGeometry(id: BakeryId): THREE.BufferGeometry {

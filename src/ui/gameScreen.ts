@@ -26,6 +26,7 @@ const JOB_EMOJI: Record<string, string> = { delivery: '📦', taxi: '🚕', pizz
 import { sameState } from '../game/play/sameState';
 import { addPhoto, downloadPhoto, loadPhotos } from './photos';
 import { BOOK_RETURN_REWARD, quizRound, STORIES } from '../game/play/library';
+import { BREAD_DELIVERY_REWARD } from '../game/play/bakery';
 import { CROPS } from '../game/play/garden';
 import { awardSticker } from './stickers';
 import { BigMap, Minimap, renderBaseMap, type MapPlaces } from './cityMap';
@@ -324,8 +325,9 @@ export const gameScreen: Screen = (root, nav) => {
     // Context button: refuel / go inside / buy apartment.
     const c = state.context;
     ctxBtn.hidden = !c;
-    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books));
+    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books) || (c?.kind === 'bakery' && c.bread));
     if (c?.kind === 'ride' && c.books) ctxAlt.textContent = `📚 ${t('takeBooks')}`;
+    if (c?.kind === 'bakery' && c.bread) ctxAlt.textContent = `🥖 ${t('takeBread')}`;
     if (c?.kind === 'feed') ctxAlt.textContent = `🪮 ${t('brushAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.brush)}`;
     if (c?.kind === 'wash' && state.washing) ctxAlt.textContent = `🫧 ${t('moreBubbles')}`;
     if (c) {
@@ -351,6 +353,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
         : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
         : c.kind === 'ride' && c.ride === 'read' ? `📖 ${t('readStory')}`
+        : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`
         : c.kind === 'picnicNeed' ? `🧺 ${t('picnicNeedBtn')}`
         : c.kind === 'throwPlane' ? `✈️ ${t('throwPlane')}`
