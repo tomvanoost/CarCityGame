@@ -4,6 +4,7 @@ import { loadGltf } from '../../engine/assets';
 import type { Placement } from './layout';
 import { SKETCHFAB_CITY } from './sketchfabCity';
 import { flatNormals } from '../../engine/flatNormals';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const standardOf = new WeakMap<THREE.Material, THREE.Material>();
 /** A plain MeshPhysicalMaterial (no clearcoat, sheen...) as a standard one: shares that shader program. */
@@ -47,6 +48,110 @@ async function loadParts(url: string): Promise<Part[]> {
   return parts;
 }
 
+const TILE = 512, PAD = 8;
+
+/** A part's attribute as plain floats (quantized glTF data dequantized), optionally transformed. */
+function floatAttr(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size: number) {
+  const out = new Float32Array(a.count * size);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < size; c++) out[i * size + c] = a.getComponent(i, c);
+  return new THREE.BufferAttribute(out, size);
+}
+
+/**
+ * Texture atlas for one model: opaque parts that differ only in their textures and color (same
+ * roughness, metalness, sides; UVs inside one texture, no tiling) become one part. Their color
+ * textures (tinted by the material color; a plain color tile for untextured parts) and normal maps
+ * (a flat tile where a part has none) are packed side by side in two atlas textures, with a padded
+ * border so mipmaps don't bleed. Each copy of the model is then one draw call (and one shadow draw)
+ * less per merged part. Parts that don't fit stay as they are.
+ */
+function atlasParts(parts: Part[]): Part[] {
+  const key = (q: Part) => {
+    const m = q.material as THREE.MeshStandardMaterial;
+    if (!m.isMeshStandardMaterial || (m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || m.transparent || m.alphaTest > 0) return null;
+    if (m.roughnessMap || m.metalnessMap || m.emissiveMap || m.aoMap || m.alphaMap || m.vertexColors) return null;
+    if (m.map && !(m.map.image as { width?: number })?.width) return null;
+    const uv = q.geometry.getAttribute('uv');
+    if (m.map || m.normalMap) {
+      if (!uv) return null;
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i);
+        if (u < -0.001 || u > 1.001 || v < -0.001 || v > 1.001) return null; // tiles: can't share an atlas
+      }
+    }
+    return [m.roughness.toFixed(2), m.metalness.toFixed(2), m.side, m.normalMap ? m.normalScale.x.toFixed(2) : '', m.emissive.getHexString()].join('|');
+  };
+  const groups = new Map<string, Part[]>();
+  const rest: Part[] = [];
+  for (const q of parts) {
+    const k = key(q);
+    if (k === null) { rest.push(q); continue; }
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(q);
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) { rest.push(...list); continue; }
+    const n = list.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+    const W = cols * TILE, H = rows * TILE;
+    const color = document.createElement('canvas'), normal = document.createElement('canvas');
+    color.width = normal.width = W; color.height = normal.height = H;
+    const cg = color.getContext('2d')!, ng = normal.getContext('2d')!;
+    ng.fillStyle = 'rgb(128,128,255)'; ng.fillRect(0, 0, W, H);
+        /** Draws an image into a tile, its edges stretched into the padding first. */
+    const blit = (g: CanvasRenderingContext2D, img: CanvasImageSource, x: number, y: number) => {
+      g.drawImage(img, x, y, TILE, TILE);
+      g.drawImage(img, x + PAD, y + PAD, TILE - 2 * PAD, TILE - 2 * PAD);
+    };
+    const geos = list.map((q, i) => {
+      const m = q.material as THREE.MeshStandardMaterial;
+      const x = (i % cols) * TILE, y = Math.floor(i / cols) * TILE;
+      const c = '#' + m.color.getHexString(THREE.SRGBColorSpace);
+      if (m.map) {
+        blit(cg, m.map.image as CanvasImageSource, x, y);
+        if (c !== '#ffffff') { cg.globalCompositeOperation = 'multiply'; cg.fillStyle = c; cg.fillRect(x, y, TILE, TILE); cg.globalCompositeOperation = 'source-over'; }
+      } else { cg.fillStyle = c; cg.fillRect(x, y, TILE, TILE); }
+      if (m.normalMap) blit(ng, m.normalMap.image as CanvasImageSource, x, y);
+      // Geometry in model space, plain floats; UVs moved into the tile.
+      const src = q.geometry, g = new THREE.BufferGeometry();
+      g.setAttribute('position', floatAttr(src.getAttribute('position'), 3).applyMatrix4(q.local));
+      const nrm = src.getAttribute('normal');
+      if (nrm) g.setAttribute('normal', floatAttr(nrm, 3).applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(q.local)));
+      const uvSrc = src.getAttribute('uv'), count = g.getAttribute('position').count, uv = new Float32Array(count * 2);
+      for (let k = 0; k < count; k++) {
+        const u = uvSrc && (m.map || m.normalMap) ? THREE.MathUtils.clamp(uvSrc.getX(k), 0, 1) : 0.5;
+        const v = uvSrc && (m.map || m.normalMap) ? THREE.MathUtils.clamp(uvSrc.getY(k), 0, 1) : 0.5;
+        uv[k * 2] = (x + PAD + u * (TILE - 2 * PAD)) / W;
+        uv[k * 2 + 1] = (y + PAD + v * (TILE - 2 * PAD)) / H;
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (src.index) g.setIndex(Array.from(src.index.array));
+      else g.setIndex(Array.from({ length: count }, (_, k) => k));
+      if (!nrm) g.computeVertexNormals();
+      return g;
+    });
+    const merged = mergeGeometries(geos);
+    geos.forEach((g) => g.dispose());
+    if (!merged) { rest.push(...list); continue; }
+    const first = list[0].material as THREE.MeshStandardMaterial;
+    const mat = first.clone();
+    mat.name = 'CCG_ATLAS';
+    mat.color.set('#ffffff');
+    const tex = (cv: HTMLCanvasElement, srgb: boolean) => {
+      const t = new THREE.CanvasTexture(cv);
+      t.flipY = false; // glTF texture convention (UV 0,0 = top left)
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = first.map?.anisotropy ?? 1;
+      return t;
+    };
+    mat.map = tex(color, true);
+    mat.normalMap = list.some((q) => (q.material as THREE.MeshStandardMaterial).normalMap) ? tex(normal, false) : null;
+    const withNormal = list.find((q) => (q.material as THREE.MeshStandardMaterial).normalMap);
+    if (withNormal) mat.normalScale.copy((withNormal.material as THREE.MeshStandardMaterial).normalScale);
+    rest.push({ geometry: merged, material: mat, local: new THREE.Matrix4() });
+  }
+  return rest;
+}
+
 /**
  * Draws all copies of the Sketchfab city models with instancing. Each model has a close-up
  * (textured, detailed) and a far version; every copy switches by distance, and copies that are
@@ -70,7 +175,7 @@ export class SfInstances {
   async add(model: string, placements: { p: Placement; y: number }[], nearDist: number, maxDist: number) {
     const info = SKETCHFAB_CITY[model];
     const [near, far] = await Promise.all([
-      loadParts(`/models/city-sf/${model}.glb`),
+      loadParts(`/models/city-sf/${model}.glb`).then(atlasParts),
       info.lod ? loadParts(`/models/city-sf/${model}_lod.glb`) : Promise.resolve([] as Part[]),
     ]);
     const make = (parts: Part[], shadows: boolean) => parts.map(({ geometry, material }) => {
