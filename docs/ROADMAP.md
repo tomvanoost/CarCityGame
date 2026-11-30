@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Twinkling city lights seen from the A2 at night** (graphics): from the highways the far city and
-  towns get a soft carpet of tiny warm lights (points in one draw call) that fade in after sunset; hidden
-  by day and up close.
-
 - [ ] **Bakery bread delivery** (feature): at the bakery you can take a warm basket of bread to the
   hot chocolate stand or the ice cream stand (arrow + minimap like the book job) for a small reward and a
   happy toast. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Lighter shadow pass for the city's merged meshes** (performance): the merged static city meshes
   are the biggest shadow casters (65–100 k triangles per shadow update); split them into chunks or give the
   shadow pass a simpler version, so far parts outside the shadow area are skipped. Measure before / after.
+
+- [ ] **Fireflies of light on the lake at night** (graphics): soft reflections of the lake town's lights
+  shimmering on the lake water at night (a few additive streaks in one draw call, gently wobbling), hidden by
+  day and far away.
 
 (Add new ideas here, in order, for the next runs.)
