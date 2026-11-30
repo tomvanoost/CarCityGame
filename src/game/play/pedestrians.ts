@@ -309,6 +309,25 @@ export class Pedestrians {
     }
   }
 
+  /** Is someone (walking on the sidewalk) within r of (x, z)? */
+  someoneNear(x: number, z: number, r: number): boolean {
+    return this.people.some((p) => p.active && p.state !== 'cross' && p.state !== 'dodge' && Math.hypot(p.x - x, p.z - z) < r);
+  }
+
+  /** You give flowers to the nearest person within r: they stop and wave happily at you. */
+  thank(x: number, z: number, r: number): boolean {
+    let best: (typeof this.people)[number] | null = null, bd = r;
+    for (const p of this.people) {
+      if (!p.active || !p.actions.Victory || p.state === 'cross' || p.state === 'dodge') continue;
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) return false;
+    best.wave = Math.min(3, best.actions.Victory!.getClip().duration);
+    best.wx = x; best.wz = z;
+    return true;
+  }
+
   /** Positions of people, as circles the car must not touch. */
   obstacles(): { x: number; z: number; r: number }[] {
     return this.people.filter((p) => p.active).map((p) => ({ x: p.x, z: p.z, r: 0.45 }));

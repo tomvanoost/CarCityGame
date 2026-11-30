@@ -23,9 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Flower shop** (feature): buy a bunch of flowers (€8) at a small flower stall in the city and hold
-  it; give it to a person on the street (they say thank you and wave), a 💐 sticker; NL + EN.
-
 - [ ] **Fewer draw calls for the park props** (performance): measure the draw calls of the small park things
   (benches, bins, lamp posts, signs) at the park and merge the ones that share a material; nothing may look
   worse.
@@ -33,5 +30,8 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Soft light shafts through the trees** (graphics): low morning and evening sun shows a few soft
   golden light shafts between the park trees (a handful of additive, camera-facing quads, one draw call),
   only when the sun is low.
+
+- [ ] **Library book reading corner** (feature): in the library a cozy chair; sit down and a short picture
+  story (3 pages with emoji pictures and big text, NL + EN) opens; a 📖 sticker after the first story.
 
 (Add new ideas here, in order, for the next runs.)
