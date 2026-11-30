@@ -80,12 +80,15 @@ export class Vehicle {
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || !m.castShadow) return;
-      if (INSIDE.test(m.name)) { m.castShadow = false; return; }
+      if (INSIDE.test(m.name)) { m.castShadow = false; this.mirrorHide.push(m); return; }
       if (m.userData.wheelPart) return;
       box.setFromObject(m).getSize(size);
-      if (Math.max(size.x, size.y, size.z) < small) m.castShadow = false;
+      if (Math.max(size.x, size.y, size.z) < small) { m.castShadow = false; this.mirrorHide.push(m); }
     });
   }
+
+  /** Small parts and the inside of the car: not worth drawing again in the little wing mirrors. */
+  readonly mirrorHide: THREE.Mesh[] = [];
 
   private dims: ReturnType<typeof vehicleDims>;
   get length() { return this.dims.length; }

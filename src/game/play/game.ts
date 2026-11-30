@@ -407,7 +407,8 @@ export class Game {
   private cockpitYaw = 0;
   private cockpitPitch = 0;
   /** The rear-view mirror in the dashboard view: a small second view, looking back from the car's rear. */
-  private mirrorCam = new THREE.PerspectiveCamera(48, 3.3, 0.3, 300);
+  // The mirrors are small: 140 m behind you is plenty (it was 300 m, twice the world to draw).
+  private mirrorCam = new THREE.PerspectiveCamera(48, 3.3, 0.3, 140);
   /** Multiplayer server we're on (if any), and the other players there. */
   private mp: MpSession | null = null;
   /** Multiplayer: the team coin hunt, and the other players' latest states (for their found coins). */
@@ -1559,7 +1560,11 @@ export class Game {
     r.setViewport(left, cssH - top - h, w, h);
     r.autoClear = false;
     r.clear(true, true, false);
+    // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
+    const hide = v.mirrorHide, was = hide.map((m) => m.visible);
+    for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
+    hide.forEach((m, i) => { m.visible = was[i]; });
     r.autoClear = true;
     r.setScissorTest(false);
     r.setViewport(0, 0, cssW, cssH);
