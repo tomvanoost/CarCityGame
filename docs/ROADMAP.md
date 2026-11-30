@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Soft light shafts through the trees** (graphics): low morning and evening sun shows a few soft
-  golden light shafts between the park trees (a handful of additive, camera-facing quads, one draw call),
-  only when the sun is low.
-
 - [ ] **Library book reading corner** (feature): in the library a cozy chair; sit down and a short picture
   story (3 pages with emoji pictures and big text, NL + EN) opens; a 📖 sticker after the first story.
 
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
   bins, lamps, signs...) are each one InstancedMesh with their own small texture, so they can't be merged yet.
   Pack their textures into one atlas in `scripts/build-models.mjs` so props with the same material settings can
   share one draw call; nothing may look worse.
+
+- [ ] **Heat shimmer on the desert road** (graphics): around midday a faint wobbling mirage just above the
+  desert asphalt far ahead (a few low transparent strips with a gentle shader ripple, one draw call), only in the
+  desert and only in sunny weather.
 
 (Add new ideas here, in order, for the next runs.)
