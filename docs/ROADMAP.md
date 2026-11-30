@@ -23,14 +23,13 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Mirrors at a lower frame rate** (performance): render each wing mirror every other frame (left on
-  even, right on odd frames) into its own small render target and show the last image, halving their cost
-  (~1 M triangles per frame now); check it still looks smooth.
-
 - [ ] **Stars twinkle and a shooting star now and then** (graphics): at night the stars in the sky shader
   twinkle softly, and every minute or so a shooting star streaks across (in the sky shader, no extra draws).
 
 - [ ] **Bird feeder in the garden** (feature): hang a bird feeder (€15) by your house's garden; small birds
   come and peck at it, and the first time you see one a 🐦 sticker; NL + EN.
+
+- [ ] **Cheaper far tree billboards** (performance): the far tree billboards are ~80 k triangles in 6 draw
+  calls even in small views; measure how many are behind the fog / out of view and skip them (per-tile culling).
 
 (Add new ideas here, in order, for the next runs.)

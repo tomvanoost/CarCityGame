@@ -1566,12 +1566,49 @@ export class Game {
    * the wing mirrors (so they don't hide the traffic lights ahead). Same size formula as the frames in the
    * HUD (.mirror-frame): 4% from the side, top 43%, width min(19vw, 320px), height 56% of the width.
    */
-  private renderMirror(v: Vehicle, side: 1 | -1) {
+  private mirrorTurn = 1;
+  /** Each mirror's own little picture (drawn every other frame), and a quad that shows it on screen. */
+  private mirrorRT: Record<string, THREE.WebGLRenderTarget> = {};
+  private mirrorBlit: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.MeshBasicMaterial } | null = null;
+
+  private renderMirror(v: Vehicle, side: 1 | -1, fresh = true) {
     const r = this.renderer, canvas = r.domElement;
     const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
     if (!cssW || !cssH) return;
     const w = Math.min(cssW * 0.19, 320), h = w * 0.56, top = cssH * 0.43;
     const left = side > 0 ? cssW * 0.04 : cssW * 0.96 - w;
+    const dpr = r.getPixelRatio(), pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
+    const key = side > 0 ? 'L' : 'R';
+    let rt = this.mirrorRT[key];
+    if (!rt || rt.width !== pw || rt.height !== ph) {
+      rt?.dispose();
+      // Half floats: the picture is tone mapped when it is shown, like the main view (no clipped highlights).
+      rt = this.mirrorRT[key] = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.HalfFloatType, depthBuffer: true });
+      fresh = true; // a new (empty) picture: draw it now
+    }
+    if (fresh) this.drawMirror(v, side, rt, w / h);
+    // Show the mirror's picture in its frame on screen.
+    if (!this.mirrorBlit) {
+      const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
+      const scene = new THREE.Scene();
+      scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+      this.mirrorBlit = { scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
+    }
+    this.mirrorBlit.mat.map = rt.texture;
+    r.setScissorTest(true);
+    r.setScissor(left, cssH - top - h, w, h);
+    r.setViewport(left, cssH - top - h, w, h);
+    r.autoClear = false;
+    r.render(this.mirrorBlit.scene, this.mirrorBlit.cam);
+    r.autoClear = true;
+    r.setScissorTest(false);
+    r.setViewport(0, 0, cssW, cssH);
+  }
+
+  /** Draws the view from one wing mirror into its picture. */
+  private drawMirror(v: Vehicle, side: 1 | -1, rt: THREE.WebGLRenderTarget, aspect: number) {
+    const r = this.renderer;
+    const w = aspect, h = 1;
     const sf = SKETCHFAB_VEHICLES[v.spec.id];
     // From the wing mirror (+x is the car's left side, -x its right), looking back and a little outward.
     const back = new THREE.Vector3(side * (v.width / 2 + 0.25), (sf?.height ?? 1.4) * 0.75, v.length / 2 - 1.4);
@@ -1582,19 +1619,14 @@ export class Game {
     this.mirrorCam.updateProjectionMatrix();
     this.mirrorCam.position.copy(from);
     this.mirrorCam.lookAt(from.x + Math.sin(yaw) * 10, from.y - 0.6, from.z + Math.cos(yaw) * 10);
-    r.setScissorTest(true);
-    r.setScissor(left, cssH - top - h, w, h);
-    r.setViewport(left, cssH - top - h, w, h);
-    r.autoClear = false;
+    r.setRenderTarget(rt);
     r.clear(true, true, false);
     // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
     const hide = v.mirrorHide, was = hide.map((m) => m.visible);
     for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
     hide.forEach((m, i) => { m.visible = was[i]; });
-    r.autoClear = true;
-    r.setScissorTest(false);
-    r.setViewport(0, 0, cssW, cssH);
+    r.setRenderTarget(null);
   }
 
   /** First person on foot (not on a ride, not in photo mode). */
@@ -2596,7 +2628,13 @@ export class Game {
       this.camera.position.copy(s.pos); this.camera.quaternion.copy(s.quat); this.camera.fov = s.fov;
       this.camera.updateProjectionMatrix();
     }
-    if (this.cockpit && this.mode === 'driving') { this.renderMirror(v, 1); this.renderMirror(v, -1); }
+    if (this.cockpit && this.mode === 'driving') {
+      // The wing mirrors take turns: each frame one of them is drawn fresh (half the cost), and both show
+      // their latest picture.
+      this.mirrorTurn = this.mirrorTurn > 0 ? -1 : 1;
+      this.renderMirror(v, 1, this.mirrorTurn > 0);
+      this.renderMirror(v, -1, this.mirrorTurn < 0);
+    }
     this.emitState(ctx);
   };
 
@@ -2701,6 +2739,8 @@ export class Game {
     this.fireflies?.dispose();
     this.leaves?.dispose();
     this.mist?.dispose();
+    for (const rt of Object.values(this.mirrorRT)) rt.dispose();
+    if (this.mirrorBlit) { this.mirrorBlit.mat.dispose(); (this.mirrorBlit.scene.children[0] as THREE.Mesh).geometry.dispose(); }
     this.treehouse?.dispose();
     this.icePond?.dispose();
     this.hotChoc?.dispose();
