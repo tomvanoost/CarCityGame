@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fireflies of light on the lake at night** (graphics): soft reflections of the lake town's lights
-  shimmering on the lake water at night (a few additive streaks in one draw call, gently wobbling), hidden by
-  day and far away.
-
 - [ ] **Postcard from the lake town** (feature): at the post office stand you can buy a postcard (€3)
   and post it in the lake town's letterbox (arrow + minimap); a cheerful toast and a ✉️ sticker. NL + EN,
   works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Fewer mirror draws** (performance): the two side mirrors redraw the scene every other frame;
   measure what they draw and skip small or far things in the mirror view (people far away, coins, decals),
   so the mirrors cost less on tablets. Nothing close may disappear from the mirrors.
+
+- [ ] **Soft rain ripples on the lake** (graphics): when it rains, small expanding rings dot the lake
+  and the park pond near the camera (one instanced mesh, rings drawn in the shader), fading out when the rain
+  stops.
 
 (Add new ideas here, in order, for the next runs.)
