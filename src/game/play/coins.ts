@@ -7,6 +7,8 @@ import { groundHeight } from './collision';
 /** Coin hunt: how many coins there are and what each one is worth. */
 export const COIN_COUNT = 30;
 export const COIN_REWARD = 25;
+/** Coins farther than this (m) from you are not drawn. */
+const NEAR = 350;
 
 export interface CoinSpot { id: string; x: number; z: number }
 
@@ -105,8 +107,13 @@ export class Coins {
 
   get foundCount() { return this.found.size; }
 
-  update(dt: number, pos: { x: number; z: number } | null, radius = 2.2) {
+  /**
+   * Every frame. Only the coins within ~350 m of `near` (the camera's focus) are drawn: the others are
+   * tiny or out of sight anyway (from the A2 all 30 were still drawn, plus their shadows).
+   */
+  update(dt: number, pos: { x: number; z: number } | null, radius = 2.2, near?: { x: number; z: number }) {
     this.time += dt;
+    let n = 0;
     for (let i = 0; i < this.spots.length; i++) {
       const c = this.spots[i];
       const gone = this.found.has(c.id);
@@ -114,12 +121,16 @@ export class Coins {
         this.found.add(c.id);
         this.onFind(c);
       }
+      if (this.found.has(c.id)) continue;
+      const f = near ?? pos;
+      if (f && Math.hypot(f.x - c.x, f.z - c.z) > NEAR) continue;
       this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, this.time * 2.4 + i);
       this.p.set(c.x, this.ys[i] + Math.sin(this.time * 2 + i) * 0.15, c.z);
-      this.s.setScalar(this.found.has(c.id) ? 0 : 1);
-      this.mesh.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
+      this.mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s.setScalar(1)));
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.count = n;
+    this.mesh.visible = n > 0;
+    if (n) this.mesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose() {

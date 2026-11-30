@@ -23,9 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer coin and turn-line draws outside the city** (performance): from the A2 the treasure coins
-  (6.8 k triangles) and the turn lines (6.2 k) are still drawn; hide what is far away and measure again.
-
 - [ ] **Brighter windows in the evening towns** (graphics): the lake town and desert town houses get warm lit
   windows at night like the city towers (in their existing shader / vertex colors), so the towns don't look
   empty after dark; must stay light.
@@ -33,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Snowman building** (feature): on frozen mornings, a snowy patch by the pond where you can roll a
   snowman (press the button three times: base, middle, head with a carrot nose); it stays until the
   morning is over; a ☃️ sticker; NL + EN.
+
+- [ ] **Lighter cockpit view** (performance): in first person the player's car (47 draw calls, ~109 k
+  triangles incl. the interior) is drawn in the main view and both mirrors; measure and hide parts that
+  can't be seen from the seat (under the car, the engine, the far side's wheels) in the mirrors.
 
 (Add new ideas here, in order, for the next runs.)

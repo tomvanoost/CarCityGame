@@ -678,6 +678,8 @@ export class Game {
     if (this.trafficLights) {
       const outside = Math.max(Math.abs(this.focus.x) - HALF_CITY, Math.abs(this.focus.z) - HALF_CITY, 0);
       this.trafficLights.group.visible = outside < 220;
+      // The turn lines are painted on the same crossings.
+      if (this.turnLines) this.turnLines.visible = outside < 220;
     }
   }
 
@@ -2457,7 +2459,7 @@ export class Game {
       }
     }
     if (this.farm && Math.hypot(this.focus.x - PETTING.x, this.focus.z - PETTING.z) < 400) this.farm.update(dt);
-    this.coins?.update(dt, this.ride ? null : pos, this.mode === 'driving' ? 3.5 : 2);
+    this.coins?.update(dt, this.ride ? null : pos, this.mode === 'driving' ? 3.5 : 2, this.focus);
     this.chest?.update(dt, this.hasTreasureMap(), pos.x, pos.z);
     this.avatar.update(dt);
     this.updatePet(dt);
