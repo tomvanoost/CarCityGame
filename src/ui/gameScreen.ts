@@ -325,9 +325,10 @@ export const gameScreen: Screen = (root, nav) => {
     // Context button: refuel / go inside / buy apartment.
     const c = state.context;
     ctxBtn.hidden = !c;
-    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books) || (c?.kind === 'bakery' && c.bread));
+    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books) || (c?.kind === 'bakery' && c.bread) || (c?.kind === 'treasureMap' && !!c.postcard));
     if (c?.kind === 'ride' && c.books) ctxAlt.textContent = `📚 ${t('takeBooks')}`;
     if (c?.kind === 'bakery' && c.bread) ctxAlt.textContent = `🥖 ${t('takeBread')}`;
+    if (c?.kind === 'treasureMap' && c.postcard) ctxAlt.textContent = `✉️ ${t('buyPostcard')} ${euro(c.postcard)}`;
     if (c?.kind === 'feed') ctxAlt.textContent = `🪮 ${t('brushAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.brush)}`;
     if (c?.kind === 'wash' && state.washing) ctxAlt.textContent = `🫧 ${t('moreBubbles')}`;
     if (c) {
@@ -353,6 +354,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
         : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
         : c.kind === 'ride' && c.ride === 'read' ? `📖 ${t('readStory')}`
+        : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
         : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`
         : c.kind === 'picnicNeed' ? `🧺 ${t('picnicNeedBtn')}`

@@ -13,6 +13,19 @@ export function bookPileGeometry(): THREE.BufferGeometry {
   return mergeGeometries(parts)!;
 }
 
+/** Price of a postcard at the post office stand (post it in the lake town's letterbox). */
+export const POSTCARD_PRICE = 3;
+
+/** A postcard to carry: a little card with a blue sky, green hills and a red stamp (y up, ~15 cm). */
+export function postcardGeometry(): THREE.BufferGeometry {
+  return mergeGeometries([
+    paint(new THREE.BoxGeometry(0.15, 0.1, 0.006).translate(0, 0.08, 0), '#fffaf0'),
+    paint(new THREE.BoxGeometry(0.13, 0.05, 0.003).translate(0, 0.095, 0.0045), '#7cc4f2'),
+    paint(new THREE.BoxGeometry(0.13, 0.025, 0.003).translate(0, 0.0575, 0.0045), '#5cb85c'),
+    paint(new THREE.BoxGeometry(0.025, 0.03, 0.004).translate(0.05, 0.11, 0.006), '#e5484d'),
+  ])!;
+}
+
 /** Money for each right answer (each question pays once a day). */
 export const QUIZ_REWARD = 10;
 /** Questions per round. */
@@ -77,6 +90,8 @@ export const STORIES: { n: number; emoji: string[] }[] = [
 
 /** Where the reading chair stands, next to the library (building-local: x, z; it faces +Z). */
 const CHAIR = { x: -6.4, z: 2.6 };
+/** The town's red letterbox, on the other side of the library (building-local). */
+const LETTERBOX = { x: 5.8, z: 3.2 };
 
 /** The little library on the lake town square: brick walls, big windows with bookshelves, steps and a sign. */
 export class LibraryBuilding {
@@ -85,6 +100,8 @@ export class LibraryBuilding {
   readonly seat = new THREE.Object3D();
   readonly readSpot: { x: number; z: number };
   readonly chair: { x: number; z: number };
+  /** Where you stand to post a postcard in the town's letterbox. */
+  readonly letterbox: { x: number; z: number };
 
   constructor(layout: CityLayout) {
     const lb = layout.pois.library;
@@ -124,6 +141,13 @@ export class LibraryBuilding {
     parts.push(paint(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6).translate(tx - 0.08, 0.87, cz - 0.08), '#3e4a5a'));
     parts.push(paint(new THREE.ConeGeometry(0.2, 0.22, 12, 1, true).translate(tx - 0.08, 1.12, cz - 0.08), '#ffe6a3'));
     ['#e5484d', '#1f8fe0', '#16b862'].forEach((col, i) => box(0.3 - i * 0.03, 0.06, 0.22, tx + 0.1, 0.68 + i * 0.06, cz + 0.1, col));
+    // A red letterbox on a post on the other side: post your postcard here.
+    const lx = LETTERBOX.x, lz = LETTERBOX.z;
+    box(0.12, 0.8, 0.12, lx, 0.4, lz, '#5a5f66');
+    box(0.6, 0.75, 0.45, lx, 1.15, lz, '#e5484d');
+    box(0.68, 0.08, 0.52, lx, 1.56, lz, '#c53035'); // lid
+    box(0.36, 0.05, 0.02, lx, 1.3, lz + 0.235, '#1c1d20'); // slot
+    box(0.2, 0.12, 0.02, lx, 1.0, lz + 0.235, '#ffffff'); // envelope sign
     this.seat.position.set(cx, 0.62, cz + 0.05);
     this.group.add(this.seat);
     const mesh = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
@@ -140,6 +164,7 @@ export class LibraryBuilding {
     };
     this.chair = toWorld(CHAIR.x, CHAIR.z);
     this.readSpot = toWorld(CHAIR.x, CHAIR.z + 1.6);
+    this.letterbox = toWorld(LETTERBOX.x, LETTERBOX.z + 1.4);
   }
 
   dispose() {

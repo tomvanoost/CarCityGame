@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Postcard from the lake town** (feature): at the post office stand you can buy a postcard (€3)
-  and post it in the lake town's letterbox (arrow + minimap); a cheerful toast and a ✉️ sticker. NL + EN,
-  works with touch and controllers.
-
 - [ ] **Fewer mirror draws** (performance): the two side mirrors redraw the scene every other frame;
   measure what they draw and skip small or far things in the mirror view (people far away, coins, decals),
   so the mirrors cost less on tablets. Nothing close may disappear from the mirrors.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Soft rain ripples on the lake** (graphics): when it rains, small expanding rings dot the lake
   and the park pond near the camera (one instanced mesh, rings drawn in the shader), fading out when the rain
   stops.
+
+- [ ] **Farm egg delivery** (feature): at the petting farm you can take a little box of fresh eggs to
+  the bakery in the lake town (arrow + minimap, carry slot like the books and bread) for a small reward and a
+  happy toast. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
