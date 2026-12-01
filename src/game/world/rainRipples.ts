@@ -4,6 +4,9 @@ import type { CityLayout } from '../city/layout';
 import { groundHeight } from '../play/collision';
 
 const COUNT = 56;
+/** The last few rings are for footsteps in puddles (stepRing), not for the rain. */
+const STEP_RINGS = 4;
+const RAIN_RINGS = COUNT - STEP_RINGS;
 /** Ripples appear within this distance of the camera (m). */
 const NEAR = 26;
 
@@ -57,7 +60,7 @@ export class RainRipples {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
     this.mesh.visible = false;
-    for (let i = 0; i < COUNT; i++) { this.t[i] = Math.random(); this.speed[i] = 0.9 + Math.random() * 0.6; }
+    for (let i = 0; i < COUNT; i++) { this.t[i] = i < RAIN_RINGS ? Math.random() : 1; this.speed[i] = 0.9 + Math.random() * 0.6; }
   }
 
   /** A random spot on open water near (x, z), or null (no water there). */
@@ -71,15 +74,42 @@ export class RainRipples {
     return null;
   }
 
+  private nextStep = 0;
+
+  /** A ring where you stepped into a puddle (x, y = the puddle's surface, z). */
+  stepRing(x: number, y: number, z: number) {
+    const i = RAIN_RINGS + this.nextStep;
+    this.nextStep = (this.nextStep + 1) % STEP_RINGS;
+    this.t[i] = 0;
+    this.speed[i] = 1.4;
+    this.m.makeScale(0.75, 1, 0.75).setPosition(x, y + 0.02, z);
+    this.mesh.setMatrixAt(i, this.m);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
   /** Every frame: the camera, how much it rains (0..1) and whether the pond is frozen. */
   update(dt: number, cam: THREE.Vector3, rain: number, pondFrozen: boolean) {
+    // Footstep rings: grow once and stay gone (2 = hidden).
+    let steps = false;
+    for (let i = RAIN_RINGS; i < COUNT; i++) {
+      if (this.t[i] >= 1) { this.life.setX(i, 2); continue; }
+      this.t[i] += dt * this.speed[i];
+      this.life.setX(i, this.t[i] < 1 ? this.t[i] : 2);
+      steps ||= this.t[i] < 1;
+    }
     const nearLake = ((cam.x - LAKE.x) / (LAKE.rx + 60)) ** 2 + ((cam.z - LAKE.z) / (LAKE.rz + 60)) ** 2 < 1;
     const nearPond = !pondFrozen && Math.hypot(cam.x - this.pond.x, cam.z - this.pond.z) < this.pond.r + 60;
-    this.mesh.visible = rain > 0.05 && (nearLake || nearPond);
-    if (!this.mesh.visible) return;
-    const active = Math.ceil(COUNT * Math.min(1, rain * 1.4)); // light rain: fewer rings
+    const raining = rain > 0.05 && (nearLake || nearPond);
+    this.mesh.visible = raining || steps;
+    this.life.needsUpdate = true;
+    if (!raining) {
+      // (No rain: park the rain rings, hidden.)
+      for (let i = 0; i < RAIN_RINGS; i++) this.life.setX(i, 2);
+      return;
+    }
+    const active = Math.ceil(RAIN_RINGS * Math.min(1, rain * 1.4)); // light rain: fewer rings
     let moved = false;
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < RAIN_RINGS; i++) {
       this.t[i] += dt * this.speed[i];
       if (this.t[i] < 1) { this.life.setX(i, this.t[i]); continue; }
       // Start a new ring somewhere else (or rest, when it rains less).

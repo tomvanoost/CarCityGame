@@ -85,6 +85,27 @@ export class Splashes {
     this.size[i] = (0.022 + Math.random() * 0.032) * power;
   }
 
+  private walked = 0;
+  private lastStep: { x: number; z: number } | null = null;
+
+  /**
+   * Walking: each step into a puddle throws up a few small drops around your foot. Returns the spot of
+   * a splashing step (for a ring on the puddle), or null.
+   */
+  step(walker: { x: number; y: number; z: number } | null): { x: number; y: number; z: number } | null {
+    if (!walker || WEATHER.puddles.value < 0.05) { this.lastStep = null; return null; }
+    if (this.lastStep) this.walked += Math.hypot(walker.x - this.lastStep.x, walker.z - this.lastStep.z);
+    this.lastStep = { x: walker.x, z: walker.z };
+    if (this.walked < 0.62) return null;
+    this.walked = 0;
+    if (puddleAt(walker.x, walker.z) < 0.35) return null;
+    for (let k = 0; k < 9; k++) {
+      const a = Math.random() * Math.PI * 2;
+      this.emit(walker.y, walker.x, walker.z, 0, 0, 1, Math.cos(a), Math.sin(a), 0.42);
+    }
+    return { x: walker.x, y: walker.y, z: walker.z };
+  }
+
   /** Every frame: the car you drive (null while walking). */
   update(dt: number, car: Car | null) {
     dt = Math.min(dt, 0.05);

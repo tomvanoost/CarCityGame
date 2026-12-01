@@ -2855,6 +2855,11 @@ export class Game {
     // From the driver's seat you don't see your own roof.
     this.glints?.update(dt, !(this.cockpit && this.mode === 'driving'), this.camera, this.renderer.domElement.height);
     this.splashes.update(dt, this.mode === 'driving' && !this.paused ? v : null);
+    { // Splashing through puddles on foot: drops and a ring.
+      const pl = this.player, walking = this.mode === 'walking' && !this.ride && !this.paused && pl && !pl.swimming;
+      const hit = this.splashes.step(walking ? pl : null);
+      if (hit) this.rainRipples?.stepRing(hit.x, hit.y, hit.z);
+    }
     // Sitting inside a car your shadow falls inside the car's shadow: no extra shadow draw calls (on a
     // bike or scooter you're outside, so you keep your shadow).
     const avatarShadow = !(this.mode === 'driving' && !v.isBike);
