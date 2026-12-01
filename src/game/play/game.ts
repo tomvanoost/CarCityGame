@@ -528,7 +528,7 @@ export class Game {
     this.events.onProgress(1);
     this.events.onReady();
     this.dailyBonus();
-    void city.loadLater().then(() => this.warmShaders()); // the far-away models (the pines in the hills), now that the city is shown; then their shaders
+    void city.loadLater().then(() => this.warmShaders()); // the far-away models (the pines in the hills) and the towns, farms and desert, now that the city is shown; then their shaders
 
     // People and jobs load in the background after the city is visible.
     this.people = new Pedestrians(city.layout, this.world, this.peopleCount);

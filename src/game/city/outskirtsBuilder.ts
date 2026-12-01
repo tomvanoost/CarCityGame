@@ -276,21 +276,6 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
       st.box(x + ox, 0.25, z + oz, 0.12, 0.5, 0.12, '#cccccc');
     }
   }
-  // Towns and farms: every building, palm, well, water tower, windmill tower and hay bale.
-  const T = layout.towns;
-  for (const b of T.buildings) addBuilding(st, b);
-  for (const p of T.palms) addPalm(st, p.x, p.z, p.s);
-  const well = T.plaza.well;
-  st.cyl(well.x, well.z, 1.3, 1.3, 0, 0.9, '#b8a07c', 14);
-  st.cyl(well.x, well.z, 1.0, 1.0, 0.88, 0.9, '#3d7fb8', 14);
-  for (const [dx, dz] of [[-1.1, 0], [1.1, 0]]) st.box(well.x + dx, 1.6, well.z + dz, 0.15, 1.4, 0.15, woodDark);
-  st.cyl(well.x, well.z, 1.6, 0, 2.3, 3.1, '#b2502f', 4);
-  for (const w of T.windmills) {
-    st.cyl(w.x, w.z, 2.6, 1.6, 0, 11, '#7a5a40', 8);
-    st.cyl(w.x, w.z, 1.8, 0, 11, 13, '#3d3d40', 8);
-    st.box(w.x, 1.6, w.z, 5.4, 0.25, 5.4, woodDark); // little balcony
-  }
-  for (const b of T.bales) st.cyl(b.x, b.z, 0.7, 0.7, 0, 1.2, '#e2c46a', 10);
   // Double-sided: palm leaves and the sails are seen from both sides.
   const structMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
   // Evening: warm light behind about two thirds of the town windows (the panes have one glass color; each
@@ -318,14 +303,18 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   structMat.customProgramCacheKey = () => 'townStruct1';
   // In 500 m cells: the towns, farms and bridges are spread over 4 km, and as one mesh all of them went
   // into every shadow update and every view (see splitCells).
-  const structGeo = st.build();
-  const structures = splitCells(structGeo, 500).map((g) => {
-    const m = new THREE.Mesh(track(g), structMat);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    return m;
-  });
-  structGeo.dispose();
+  const cells = (t: Tris) => {
+    const geo = t.build();
+    const list = splitCells(geo, 500).map((g) => {
+      const m = new THREE.Mesh(track(g), structMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    });
+    geo.dispose();
+    return list;
+  };
+  const structures = cells(st);
 
   // ---------- water: the lake and the stream ----------
   const lakeGeo = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, -0.01, LAKE.z);
@@ -335,110 +324,160 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   const water = new THREE.Mesh(track(mergeGeometries([lakeGeo, streamGeo])!), waterMat);
   water.receiveShadow = true;
 
-  // ---------- desert: cacti and rocks (two merged meshes) ----------
-  const cactusParts: THREE.BufferGeometry[] = [];
-  const cactusColor = new THREE.Color('#4f8a3c');
-  const paint = (g: THREE.BufferGeometry, c: THREE.Color) => {
-    const n = g.getAttribute('position').count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    g.deleteAttribute('uv');
-    return g;
-  };
-  for (const c of layout.desert.cacti) {
-    const s = c.s, y = duneHeight(c.x, c.z) - 0.1, m = new THREE.Matrix4().makeRotationY(c.rot).setPosition(c.x, y, c.z);
-    const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.28, 0.32, 2.8, 8).translate(0, 1.4, 0)];
-    parts.push(new THREE.SphereGeometry(0.28, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.8, 0));
-    // Arms: out sideways, then up.
-    for (const side of c.rot > 3 ? [1] : [1, -1]) {
-      const ay = 1.1 + (side > 0 ? 0.3 : 0);
-      parts.push(new THREE.CylinderGeometry(0.17, 0.17, 0.6, 6).rotateZ(Math.PI / 2).translate(side * 0.55, ay, 0));
-      parts.push(new THREE.CylinderGeometry(0.17, 0.17, 0.9, 6).translate(side * 0.82, ay + 0.4, 0));
-      parts.push(new THREE.SphereGeometry(0.17, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(side * 0.82, ay + 0.85, 0));
-    }
-    for (const p of parts) cactusParts.push(paint(p.toNonIndexed().scale(s, s, s).applyMatrix4(m), cactusColor));
-  }
-  const rockParts: THREE.BufferGeometry[] = [];
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (const r of layout.desert.rocks) {
-    const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed();
-    const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.8 + rnd() * 0.4), p.getY(i) * (0.8 + rnd() * 0.4), p.getZ(i) * (0.8 + rnd() * 0.4));
-    g.computeVertexNormals();
-    g.scale(r.s * 1.2, r.s * 0.7, r.s).rotateY(r.rot).translate(r.x, duneHeight(r.x, r.z) + r.s * 0.2, r.z);
-    rockParts.push(paint(g, new THREE.Color().setHSL(0.08, 0.35, 0.45 + rnd() * 0.12)));
-  }
-  const natMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
-  const extras: THREE.Mesh[] = [];
-  // Faceted through per-face normals (flatNormals) instead of flatShading: shares the plain vertex-color shader.
-  if (cactusParts.length) {
-    const cacti = flatNormals(mergeGeometries(cactusParts)!);
-    for (const g of splitCells(cacti, 500)) extras.push(new THREE.Mesh(track(g), natMat)); // the desert is 1.7 km wide
-    cacti.dispose();
-  }
-  if (rockParts.length) extras.push(new THREE.Mesh(track(flatNormals(mergeGeometries(rockParts)!)), natMat));
-  for (const m of extras) { m.castShadow = true; m.receiveShadow = true; }
-
-  // Flat things on the ground (fields, the plaza, the square, boardwalks): own material that is
-  // drawn slightly in front of the ground, so they never flicker.
-  const ov = new Tris();
-  for (const f of T.fields) addField(ov, f);
-  const pl = T.plaza;
-  ov.quad([pl.x0, 0.03, pl.z0], [pl.x0, 0.03, pl.z1], [pl.x1, 0.03, pl.z1], [pl.x1, 0.03, pl.z0], '#d8c3a0');
-  for (const side of [-1, 1]) {
-    const z0 = DESERT_TOWN.z + side * (OUT_ROAD_HALF + 0.2), z1 = DESERT_TOWN.z + side * (OUT_ROAD_HALF + 3.2);
-    for (const [x0, x1] of [[DESERT_TOWN.x0, DESERT_TOWN.x - 8], [DESERT_TOWN.x + 8, DESERT_TOWN.x1]]) {
-      const a = [x0, 0.05, Math.min(z0, z1)], b2 = [x0, 0.05, Math.max(z0, z1)], c = [x1, 0.05, Math.max(z0, z1)], d = [x1, 0.05, Math.min(z0, z1)];
-      ov.quad(a, b2, c, d, '#a07a52');
-    }
-  }
-  for (let i = 0; i < 48; i++) {
-    const a0 = (i / 48) * Math.PI * 2, a1 = ((i + 1) / 48) * Math.PI * 2, r = LAKE_TOWN.square;
-    ov.tri([LAKE_TOWN.x, 0.03, LAKE_TOWN.z], [LAKE_TOWN.x + Math.cos(a1) * r, 0.03, LAKE_TOWN.z + Math.sin(a1) * r], [LAKE_TOWN.x + Math.cos(a0) * r, 0.03, LAKE_TOWN.z + Math.sin(a0) * r], i % 2 ? '#cfc6b8' : '#c4baa9');
-  }
-  const ovMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-  const overlay = new THREE.Mesh(track(ov.build()), ovMat);
-  overlay.receiveShadow = true;
-
-  // Windmill sails: one instanced mesh, turning slowly.
-  const sailParts = new Tris();
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
-    const P = (x: number, y: number) => [x * c - y * sn, x * sn + y * c, 0];
-    // A lattice blade: a long spar and a white sail cloth next to it.
-    sailParts.quad(P(-0.15, 0.6), P(0.15, 0.6), P(0.15, 9), P(-0.15, 9), '#4a3a2a');
-    sailParts.quad(P(0.15, 2), P(1.6, 2), P(1.6, 9), P(0.15, 9), '#f2efe6');
-  }
-  const sailMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide }));
-  const sails = new THREE.InstancedMesh(track(sailParts.build()), sailMat, Math.max(1, T.windmills.length));
-  sails.count = T.windmills.length;
-  sails.castShadow = true;
-  sails.frustumCulled = false;
-  const sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), se = new THREE.Euler(), sp = new THREE.Vector3(), ss = new THREE.Vector3(1, 1, 1);
-  let spin = 0;
-  const placeSails = () => {
-    T.windmills.forEach((w, i) => {
-      // The hub sits at the front of the cap, facing (sin rot, cos rot).
-      sp.set(w.x + Math.sin(w.rot) * 2.2, 12, w.z + Math.cos(w.rot) * 2.2);
-      se.set(0, w.rot, spin + i, 'YXZ');
-      sails.setMatrixAt(i, sm.compose(sp, sq.setFromEuler(se), ss));
-    });
-    sails.instanceMatrix.needsUpdate = true;
-  };
-  placeSails();
-  group.userData.update = (dt: number) => { spin -= dt * 0.6; placeSails(); };
   // Chunks entirely beyond `far` (the fog) can't be seen: don't draw them (nor their shadows).
-  const chunks = [...structures, ...extras];
+  const chunks: THREE.Mesh[] = [...structures];
   for (const m of chunks) if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-  group.userData.cull = (x: number, z: number, far: number) => {
+  let lastCull: [number, number, number] | null = null;
+  const cull = (x: number, z: number, far: number) => {
+    lastCull = [x, z, far];
     for (const m of chunks) {
       const s = m.geometry.boundingSphere!;
       m.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < far;
     }
   };
+  group.userData.cull = cull;
+  group.add(groundMesh, roads, highways, ...structures, water);
 
-  group.add(groundMesh, roads, highways, ...structures, water, overlay, sails, ...extras);
+  /**
+   * The far-away parts (the lake town, desert town and farms, the cacti and rocks, the fields and the
+   * windmill sails) are built after the city is shown, a piece per frame, so the first start is quicker.
+   * Nothing there is near the city, and their colliders are in the layout from the start.
+   */
+  let stopped = false;
+  const T = layout.towns;
+  group.userData.stop = () => { stopped = true; };
+  group.userData.later = async () => {
+    const pause = () => new Promise<void>((r) => setTimeout(r, 0));
+    const addChunks = (list: THREE.Mesh[]) => {
+      for (const m of list) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); chunks.push(m); }
+      group.add(...list);
+      if (lastCull) cull(...lastCull);
+    };
+    await pause();
+    if (stopped) return;
+    // (Into the same triangle list as the bridges: then rebuilt as one mesh per cell, as before.)
+    const tw = st;
+    // Towns and farms: every building, palm, well, water tower, windmill tower and hay bale.
+    for (const b of T.buildings) addBuilding(tw, b);
+    for (const p of T.palms) addPalm(tw, p.x, p.z, p.s);
+    const well = T.plaza.well;
+    tw.cyl(well.x, well.z, 1.3, 1.3, 0, 0.9, '#b8a07c', 14);
+    tw.cyl(well.x, well.z, 1.0, 1.0, 0.88, 0.9, '#3d7fb8', 14);
+    for (const [dx, dz] of [[-1.1, 0], [1.1, 0]]) tw.box(well.x + dx, 1.6, well.z + dz, 0.15, 1.4, 0.15, woodDark);
+    tw.cyl(well.x, well.z, 1.6, 0, 2.3, 3.1, '#b2502f', 4);
+    for (const w of T.windmills) {
+      tw.cyl(w.x, w.z, 2.6, 1.6, 0, 11, '#7a5a40', 8);
+      tw.cyl(w.x, w.z, 1.8, 0, 11, 13, '#3d3d40', 8);
+      tw.box(w.x, 1.6, w.z, 5.4, 0.25, 5.4, woodDark); // little balcony
+    }
+    for (const b of T.bales) tw.cyl(b.x, b.z, 0.7, 0.7, 0, 1.2, '#e2c46a', 10);
+    for (const m of structures) {
+      m.removeFromParent();
+      m.geometry.dispose();
+      chunks.splice(chunks.indexOf(m), 1);
+    }
+    addChunks(cells(tw));
+    tw.pos = []; tw.col = []; // (free the lists)
+    await pause();
+    if (stopped) return;
+    const extras: THREE.Mesh[] = [];
+    // ---------- desert: cacti and rocks (two merged meshes) ----------
+    const cactusParts: THREE.BufferGeometry[] = [];
+    const cactusColor = new THREE.Color('#4f8a3c');
+    const paint = (g: THREE.BufferGeometry, c: THREE.Color) => {
+      const n = g.getAttribute('position').count, a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      g.deleteAttribute('uv');
+      return g;
+    };
+    for (const c of layout.desert.cacti) {
+      const s = c.s, y = duneHeight(c.x, c.z) - 0.1, m = new THREE.Matrix4().makeRotationY(c.rot).setPosition(c.x, y, c.z);
+      const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.28, 0.32, 2.8, 8).translate(0, 1.4, 0)];
+      parts.push(new THREE.SphereGeometry(0.28, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.8, 0));
+      // Arms: out sideways, then up.
+      for (const side of c.rot > 3 ? [1] : [1, -1]) {
+        const ay = 1.1 + (side > 0 ? 0.3 : 0);
+        parts.push(new THREE.CylinderGeometry(0.17, 0.17, 0.6, 6).rotateZ(Math.PI / 2).translate(side * 0.55, ay, 0));
+        parts.push(new THREE.CylinderGeometry(0.17, 0.17, 0.9, 6).translate(side * 0.82, ay + 0.4, 0));
+        parts.push(new THREE.SphereGeometry(0.17, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(side * 0.82, ay + 0.85, 0));
+      }
+      for (const p of parts) cactusParts.push(paint(p.toNonIndexed().scale(s, s, s).applyMatrix4(m), cactusColor));
+    }
+    const rockParts: THREE.BufferGeometry[] = [];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const r of layout.desert.rocks) {
+      const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed();
+      const p = g.getAttribute('position');
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.8 + rnd() * 0.4), p.getY(i) * (0.8 + rnd() * 0.4), p.getZ(i) * (0.8 + rnd() * 0.4));
+      g.computeVertexNormals();
+      g.scale(r.s * 1.2, r.s * 0.7, r.s).rotateY(r.rot).translate(r.x, duneHeight(r.x, r.z) + r.s * 0.2, r.z);
+      rockParts.push(paint(g, new THREE.Color().setHSL(0.08, 0.35, 0.45 + rnd() * 0.12)));
+    }
+    const natMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+    // Faceted through per-face normals (flatNormals) instead of flatShading: shares the plain vertex-color shader.
+    if (cactusParts.length) {
+      const cacti = flatNormals(mergeGeometries(cactusParts)!);
+      for (const g of splitCells(cacti, 500)) extras.push(new THREE.Mesh(track(g), natMat)); // the desert is 1.7 km wide
+      cacti.dispose();
+    }
+    if (rockParts.length) extras.push(new THREE.Mesh(track(flatNormals(mergeGeometries(rockParts)!)), natMat));
+    for (const m of extras) { m.castShadow = true; m.receiveShadow = true; }
+
+    addChunks(extras);
+    await pause();
+    if (stopped) return;
+    // Flat things on the ground (fields, the plaza, the square, boardwalks): own material that is
+    // drawn slightly in front of the ground, so they never flicker.
+    const ov = new Tris();
+    for (const f of T.fields) addField(ov, f);
+    const pl = T.plaza;
+    ov.quad([pl.x0, 0.03, pl.z0], [pl.x0, 0.03, pl.z1], [pl.x1, 0.03, pl.z1], [pl.x1, 0.03, pl.z0], '#d8c3a0');
+    for (const side of [-1, 1]) {
+      const z0 = DESERT_TOWN.z + side * (OUT_ROAD_HALF + 0.2), z1 = DESERT_TOWN.z + side * (OUT_ROAD_HALF + 3.2);
+      for (const [x0, x1] of [[DESERT_TOWN.x0, DESERT_TOWN.x - 8], [DESERT_TOWN.x + 8, DESERT_TOWN.x1]]) {
+        const a = [x0, 0.05, Math.min(z0, z1)], b2 = [x0, 0.05, Math.max(z0, z1)], c = [x1, 0.05, Math.max(z0, z1)], d = [x1, 0.05, Math.min(z0, z1)];
+        ov.quad(a, b2, c, d, '#a07a52');
+      }
+    }
+    for (let i = 0; i < 48; i++) {
+      const a0 = (i / 48) * Math.PI * 2, a1 = ((i + 1) / 48) * Math.PI * 2, r = LAKE_TOWN.square;
+      ov.tri([LAKE_TOWN.x, 0.03, LAKE_TOWN.z], [LAKE_TOWN.x + Math.cos(a1) * r, 0.03, LAKE_TOWN.z + Math.sin(a1) * r], [LAKE_TOWN.x + Math.cos(a0) * r, 0.03, LAKE_TOWN.z + Math.sin(a0) * r], i % 2 ? '#cfc6b8' : '#c4baa9');
+    }
+    const ovMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    const overlay = new THREE.Mesh(track(ov.build()), ovMat);
+    overlay.receiveShadow = true;
+
+    // Windmill sails: one instanced mesh, turning slowly.
+    const sailParts = new Tris();
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      const P = (x: number, y: number) => [x * c - y * sn, x * sn + y * c, 0];
+      // A lattice blade: a long spar and a white sail cloth next to it.
+      sailParts.quad(P(-0.15, 0.6), P(0.15, 0.6), P(0.15, 9), P(-0.15, 9), '#4a3a2a');
+      sailParts.quad(P(0.15, 2), P(1.6, 2), P(1.6, 9), P(0.15, 9), '#f2efe6');
+    }
+    const sailMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide }));
+    const sails = new THREE.InstancedMesh(track(sailParts.build()), sailMat, Math.max(1, T.windmills.length));
+    sails.count = T.windmills.length;
+    sails.castShadow = true;
+    sails.frustumCulled = false;
+    const sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), se = new THREE.Euler(), sp = new THREE.Vector3(), ss = new THREE.Vector3(1, 1, 1);
+    let spin = 0;
+    const placeSails = () => {
+      T.windmills.forEach((w, i) => {
+        // The hub sits at the front of the cap, facing (sin rot, cos rot).
+        sp.set(w.x + Math.sin(w.rot) * 2.2, 12, w.z + Math.cos(w.rot) * 2.2);
+        se.set(0, w.rot, spin + i, 'YXZ');
+        sails.setMatrixAt(i, sm.compose(sp, sq.setFromEuler(se), ss));
+      });
+      sails.instanceMatrix.needsUpdate = true;
+    };
+    placeSails();
+    group.userData.update = (dt: number) => { spin -= dt * 0.6; placeSails(); };
+    group.add(overlay, sails);
+  };
   return group;
 }
 

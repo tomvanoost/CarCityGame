@@ -533,7 +533,8 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   return {
     group,
     layout,
-    loadLater() { later ??= Promise.all(sfLater.map(addSf)).then(() => {}); return later; },
+    // The far-away models (the pines in the hills) and the towns, farms and desert, now that the city is shown.
+    loadLater() { later ??= Promise.all([outskirts.userData.later() as Promise<void>, ...sfLater.map(addSf)]).then(() => {}); return later; },
     knock(x, z, dirX, dirZ, onBack) {
       const target = sfInst.find(x, z) ?? nature.find(x, z);
       if (!target) { onBack(); return false; }
@@ -558,6 +559,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
       nature.updateLod(cam.x, cam.y, cam.z, quality.natureLod, quality.natureMax);
     },
     dispose() {
+      outskirts.userData.stop();
       disposables.forEach((d) => d.dispose());
       sfInst.dispose();
       models.forEach((m) => { m.lod0.dispose(); m.lod1?.dispose(); });
