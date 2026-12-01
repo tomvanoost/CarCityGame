@@ -343,7 +343,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'bakery' ? `🥐 ${t('visitBakery')}`
         : c.kind === 'library' ? `📚 ${t('visitLibrary')}`
         : c.kind === 'garden' ? `🌱 ${t('gardenSow')}`
-        : c.kind === 'gardenWait' ? `${CROPS.find((x) => x.id === c.crop)!.emoji} ${t('gardenGrowingBtn')} ${Math.floor(c.secs / 60)}:${String(c.secs % 60).padStart(2, '0')}`
+        : c.kind === 'gardenWait' ? (c.water ? `💧 ${t('gardenWater')} ${CROPS.find((x) => x.id === c.crop)!.emoji}` : `${CROPS.find((x) => x.id === c.crop)!.emoji} ${t('gardenGrowingBtn')} ${Math.floor(c.secs / 60)}:${String(c.secs % 60).padStart(2, '0')}`)
         : c.kind === 'harvest' ? `🧺 ${t('gardenHarvest')} ${CROPS.find((x) => x.id === c.crop)!.emoji}`
         : c.kind === 'treasureMap' ? `📮 ${t('treasureMapBtn')}`
         : c.kind === 'openTreasure' ? `💎 ${t('openTreasure')}`

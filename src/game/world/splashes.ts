@@ -106,6 +106,19 @@ export class Splashes {
     return { x: walker.x, y: walker.y, z: walker.z };
   }
 
+  /** Watering can: a shower of drops falling on the area around (x, z) (a few square meters). */
+  sprinkle(x: number, y: number, z: number, size = 1.6) {
+    for (let k = 0; k < 40; k++) {
+      const i = this.next;
+      this.next = (this.next + 1) % COUNT;
+      this.floor[i] = y;
+      this.pos.set([x + (Math.random() - 0.5) * size * 2, y + 1.2 + Math.random() * 0.6, z + (Math.random() - 0.5) * size * 2], i * 3);
+      this.vel.set([(Math.random() - 0.5) * 0.4, -1 - Math.random(), (Math.random() - 0.5) * 0.4], i * 3);
+      this.age[i] = Math.random() * 0.3;
+      this.size[i] = 0.02 + Math.random() * 0.02;
+    }
+  }
+
   /** Every frame: the car you drive (null while walking). */
   update(dt: number, car: Car | null) {
     dt = Math.min(dt, 0.05);

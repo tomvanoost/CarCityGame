@@ -69,7 +69,7 @@ export interface PlayerProfile {
   /** Has a kite (flies on the beach). */
   kite: boolean;
   /** Vegetable garden: what's growing and since when (epoch ms), or null; and the harvest you carry to sell. */
-  garden: { crop: import('../game/play/garden').CropId; at: number } | null;
+  garden: { crop: import('../game/play/garden').CropId; at: number; watered?: boolean } | null;
   /** Bought the bird feeder by the garden. */
   birdFeeder: boolean;
   /** Bought the flower box on the front of your house (at the flower stall). */
