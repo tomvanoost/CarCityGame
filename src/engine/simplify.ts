@@ -52,3 +52,42 @@ export function lighter(geo: THREE.BufferGeometry, ratio: number, error = 0.02, 
   cache.set(geo, g);
   return g;
 }
+
+const sloppyCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+
+/** Already made by sloppyLighter() (or known not to need it). */
+export const hasSloppy = (geo: THREE.BufferGeometry) => sloppyCache.has(geo);
+
+/**
+ * A much lighter copy for things only ever seen far away: "sloppy" simplification ignores the mesh's
+ * topology (seams between separately colored parts, holes), so a car made of dozens of small parts
+ * really gets down to `ratio` of its triangles, which lighter() can't. Same vertices (colors stay),
+ * faceted normals. `error` is relative to the model's size. Returns `geo` itself when it can't help.
+ */
+export function sloppyLighter(geo: THREE.BufferGeometry, ratio: number, error = 0.01): THREE.BufferGeometry {
+  const hit = sloppyCache.get(geo);
+  if (hit) return hit;
+  const index = geo.getIndex(), pos = geo.getAttribute('position');
+  if (!simplifier || !index || !pos || index.count < 600) return geo;
+  const p = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { p[i * 3] = pos.getX(i); p[i * 3 + 1] = pos.getY(i); p[i * 3 + 2] = pos.getZ(i); }
+  const src = new Uint32Array(index.count);
+  for (let i = 0; i < index.count; i++) src[i] = index.getX(i);
+  const target = Math.max(3, Math.floor((index.count / 3) * ratio) * 3);
+  const [out] = simplifier.simplifySloppy(src, p, 3, null, target, error);
+  if (out.length > index.count * 0.85 || out.length < 3) { sloppyCache.set(geo, geo); return geo; }
+  const ix = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes)) ix.setAttribute(name, attr);
+  ix.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? out : new Uint16Array(out), 1));
+  // The old smooth normals no longer fit the coarser shape (it would look dented): faceted normals
+  // instead, a clean low-poly look (own vertices: a few thousand at most).
+  const g = ix.toNonIndexed();
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  g.groups = [];
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  g.boundingSphere = geo.boundingSphere!.clone();
+  if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone();
+  sloppyCache.set(geo, g);
+  return g;
+}

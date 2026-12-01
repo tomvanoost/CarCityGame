@@ -11,7 +11,7 @@ import { groundHeight } from './collision';
 import type { Pedestrians } from './pedestrians';
 import { LANE, type P, type RoadGraph } from './roads';
 import { moveOf, type TrafficLights } from './trafficLights';
-import { hasLighter, lighter, loadSimplifier, simplifierReady } from '../../engine/simplify';
+import { hasLighter, hasSloppy, lighter, loadSimplifier, simplifierReady, sloppyLighter } from '../../engine/simplify';
 import type { Vehicle } from './vehicle';
 
 /**
@@ -73,6 +73,8 @@ interface Car {
   wipers: Wipers;
   /** Far away: drawn with the simplified body and wheels, and without the driver. */
   far?: boolean;
+  /** Very far (beyond ~115 m): the much lighter (sloppy) version. */
+  veryFar?: boolean;
   /** Seconds left with the hazard lights on (after braking hard on the highway). */
   hazard: number;
   /** Node after `to`, chosen once when approaching the intersection. */
@@ -455,7 +457,7 @@ export class Traffic {
       const visible = dist < 170;
       car.root.visible = visible;
       if (visible) {
-        this.setFar(car, car.far ? dist > 50 : dist > 56);
+        this.setFar(car, car.far ? dist > 50 : dist > 56, car.veryFar ? dist > 105 : dist > 115);
         car.root.position.set(car.x, groundHeight(car.x, car.z), car.z);
         car.root.rotation.y = car.heading;
         car.spin += car.speed * dt / 0.33;
@@ -469,22 +471,27 @@ export class Traffic {
    * per model with meshoptimizer, shared by all cars of that model) and the driver hidden (you can't see
    * into a car that far away). Back to the normal light model when it comes closer.
    */
-  private setFar(c: Car, far: boolean) {
-    if (c.far === far || c.built !== c.light || (far && !simplifierReady())) return;
+  private setFar(c: Car, far: boolean, veryFar = false) {
+    veryFar &&= far;
+    if ((c.far === far && !!c.veryFar === veryFar) || c.built !== c.light || (far && !simplifierReady())) return;
     if (far) {
       // Simplifying a model takes a moment: at most one new model per frame (the others wait a frame).
+      const done = veryFar ? hasSloppy : hasLighter;
       let fresh = 0;
-      c.light.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.name !== 'CCG_HEADLIGHTS' && !hasLighter((m.userData.nearGeo ?? m.geometry) as THREE.BufferGeometry)) fresh++; });
+      c.light.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.name !== 'CCG_HEADLIGHTS' && !done((m.userData.nearGeo ?? m.geometry) as THREE.BufferGeometry)) fresh++; });
       if (fresh && this.simplifiedThisFrame) return;
       if (fresh) this.simplifiedThisFrame = true;
     }
     c.far = far;
+    c.veryFar = veryFar;
     c.light.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || m.name === 'CCG_HEADLIGHTS') return;
       const near = (m.userData.nearGeo ??= m.geometry) as THREE.BufferGeometry;
-      // (Permissive: the car is many separately colored parts, which otherwise hardly simplify.)
-      m.geometry = far ? lighter(near, 0.3, 0.05, false, true) : near;
+      // Far: permissive (the car is many separately colored parts, which otherwise hardly simplify);
+      // that only gets ~12 k down to ~10 k triangles. Very far (a few pixels wide), "sloppy": a tenth
+      // of the triangles; up close that would look patchy, but at that distance it looks the same.
+      m.geometry = !far ? near : veryFar ? sloppyLighter(near, 0.12, 0.03) : lighter(near, 0.3, 0.05, false, true);
     });
     if (c.driver) c.driver.visible = !far;
   }
