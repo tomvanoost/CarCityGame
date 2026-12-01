@@ -103,6 +103,7 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   p.kite = p.kite === true;
   const gd = raw.garden as { crop?: unknown; at?: unknown } | null | undefined;
   p.birdFeeder = p.birdFeeder === true;
+  p.windowBox = p.windowBox === true;
   p.garden = gd && ['carrot', 'tomato', 'pumpkin'].includes(String(gd.crop)) && Number(gd.at) > 0 ? { crop: gd.crop as 'carrot', at: Number(gd.at) } : null;
   const bk: Record<string, number> = {};
   if (raw.basket && typeof raw.basket === 'object') for (const [k, v] of Object.entries(raw.basket as Record<string, unknown>)) if (['carrot', 'tomato', 'pumpkin'].includes(k) && Number(v) > 0) bk[k] = Math.floor(Number(v));

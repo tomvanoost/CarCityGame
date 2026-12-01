@@ -72,6 +72,8 @@ export interface PlayerProfile {
   garden: { crop: import('../game/play/garden').CropId; at: number } | null;
   /** Bought the bird feeder by the garden. */
   birdFeeder: boolean;
+  /** Bought the flower box on the front of your house (at the flower stall). */
+  windowBox?: boolean;
   basket: Record<string, number>;
   /** Treasure hunt: the week of the treasure map you have, and the last week you found the chest (0 = none). */
   treasureMap: number;
