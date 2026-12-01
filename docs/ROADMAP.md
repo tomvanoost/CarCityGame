@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Breath on the windscreen in the rain** (graphics): when it rains and you stand still in the
-  dashboard view, the windscreen slowly mists up a little at the bottom edge and clears when you drive
-  (reuses the frost uniform with a grey tint); no extra draw calls.
-
 - [ ] **Apple pie at the bakery** (feature): bring apples from the orchard to the bakery and swap 6 of them
   for a warm apple pie to hold (it makes you run a bit faster, like the croissant), with a happy toast.
   NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Load far towns later** (performance): build the lake town, desert town and farm meshes in the
   background after the city is shown (like the pines), so the first start on a tablet is quicker; measure
   the time from "Spelen" to the first frame before / after.
+
+- [ ] **Raindrops running down the side windows** (graphics): while it rains, a few drops slide down your
+  car's side windows in the dashboard view (in the glass shader, sharing the frost/mist uniforms), faster
+  while driving; no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)

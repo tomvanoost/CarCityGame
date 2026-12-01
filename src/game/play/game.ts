@@ -11,7 +11,7 @@ import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../veh
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
 import { Wipers } from '../vehicles/wipers';
-import { FROST, applyFrost } from '../vehicles/frost';
+import { FROST, MIST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
 import { CollisionWorld, groundHeight } from './collision';
@@ -2899,6 +2899,10 @@ export class Game {
       // about half a minute of driving (the heater); gone once the morning warms up.
       if (this.vehicle) {
         const moving = this.mode === 'driving' && Math.abs(this.vehicle.speed) > 1.5;
+        // Misty windows in the rain: sitting still in the car they slowly mist up from the bottom;
+        // driving (the fan) clears them in a few seconds.
+        const wet = (this.weather?.amount ?? 0) > 0.2 && this.mode === 'driving';
+        MIST.value = wet && !moving ? Math.min(1, MIST.value + dt / 40) : Math.max(0, MIST.value - dt / 6);
         FROST.value = !this.icePond.frozen ? Math.max(0, FROST.value - dt / 20)
           : moving ? Math.max(0, FROST.value - dt / 30) : Math.min(1, FROST.value + dt / 150);
       }
