@@ -28,7 +28,7 @@ import { addPhoto, downloadPhoto, loadPhotos } from './photos';
 import { BOOK_RETURN_REWARD, quizRound, STORIES } from '../game/play/library';
 import { BREAD_DELIVERY_REWARD } from '../game/play/bakery';
 import { EGG_DELIVERY_REWARD } from '../game/play/eggStand';
-import { CROPS } from '../game/play/garden';
+import { CROPS, SELLABLE } from '../game/play/garden';
 import { awardSticker } from './stickers';
 import { BigMap, Minimap, renderBaseMap, type MapPlaces } from './cityMap';
 import { TouchControls } from './touchControls';
@@ -356,6 +356,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
         : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
         : c.kind === 'ride' && c.ride === 'read' ? `📖 ${t('readStory')}`
+        : c.kind === 'pickApples' ? (c.done ? `🍎 ${t('applesDone')}` : `🍎 ${t('pickApples')}`)
         : c.kind === 'takeEggs' ? `🥚 ${t('takeEggs')}`
         : c.kind === 'deliverEggs' ? `🥚 ${t('deliverEggs')} +${euro(EGG_DELIVERY_REWARD)}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
@@ -640,7 +641,7 @@ export const gameScreen: Screen = (root, nav) => {
 
   /** Supermarket: "sell your harvest" button when you carry vegetables from your garden. */
   function harvestRow(close: () => void) {
-    const items = CROPS.filter((c) => (game.basket[c.id] ?? 0) > 0);
+    const items = SELLABLE.filter((c) => (game.basket[c.id] ?? 0) > 0);
     if (!items.length) return [];
     const total = items.reduce((s, c) => s + game.basket[c.id] * c.sell, 0);
     const b = h('button', { class: 'btn btn-primary btn-big harvest-sell' }, `🧺 ${t('sellHarvest')}: ${items.map((c) => `${c.emoji}×${game.basket[c.id]}`).join(' ')} = ${euro(total)}`);

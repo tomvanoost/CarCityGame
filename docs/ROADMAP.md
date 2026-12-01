@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Pick apples in the orchard** (feature): a few apple trees near the farm with red apples; walk up
-  and tap "🍎 Appels plukken" to fill a basket (once a day), sell them at the supermarket like the
-  vegetables. NL + EN, works with touch and controllers.
-
 - [ ] **Smaller textures for small props** (performance): measure the texture memory (renderer.info.memory,
   texture sizes) and shrink textures of small or far-away things (props, signs, wheels) that are larger than
   they appear on screen, so tablets load faster and use less memory. Nothing close may look blurrier.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Breath on the windscreen in the rain** (graphics): when it rains and you stand still in the
   dashboard view, the windscreen slowly mists up a little at the bottom edge and clears when you drive
   (reuses the frost uniform with a grey tint); no extra draw calls.
+
+- [ ] **Apple pie at the bakery** (feature): bring apples from the orchard to the bakery and swap 6 of them
+  for a warm apple pie to hold (it makes you run a bit faster, like the croissant), with a happy toast.
+  NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

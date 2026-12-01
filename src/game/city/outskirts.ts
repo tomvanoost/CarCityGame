@@ -218,6 +218,8 @@ export const BALLOON = { x: 780, z: 42, r: 9 };
 
 /** Petting farm: a fenced paddock next to the farm road (gate on the east side, towards the road). */
 export const PETTING = { x: 1812, z: 1000, w: 26, d: 20, gate: 4 };
+/** The little apple orchard just south of the petting farm: the trees (offsets from x, z). */
+export const ORCHARD = { x: PETTING.x, z: PETTING.z + PETTING.d / 2 + 9, trees: [[-8, 0], [-3, 2.5], [2, -0.5], [7, 2], [11, -1]] as [number, number][] };
 
 /** Fishing jetty on the lake's north shore: from the grass (z0) out over the water (z1). */
 export const JETTY = { x: -160, z0: 784, z1: 814, half: 1.3, h: 0.45 };

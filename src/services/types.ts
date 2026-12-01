@@ -82,6 +82,8 @@ export interface PlayerProfile {
   quizDay: string;
   /** The day you won the kite contest (YYYY-MM-DD style key from library.today()). */
   kiteDay: string;
+  /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
+  applesDay?: string;
   quizRight: number[];
   /** Dents per vehicle (from bumping into cars); the garage repairs them. */
   vehicleDents: Record<string, import('../game/vehicles/dents').Dent[]>;

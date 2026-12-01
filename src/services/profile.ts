@@ -106,12 +106,13 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   p.windowBox = p.windowBox === true;
   p.garden = gd && ['carrot', 'tomato', 'pumpkin'].includes(String(gd.crop)) && Number(gd.at) > 0 ? { crop: gd.crop as 'carrot', at: Number(gd.at), watered: (gd as { watered?: unknown }).watered === true } : null;
   const bk: Record<string, number> = {};
-  if (raw.basket && typeof raw.basket === 'object') for (const [k, v] of Object.entries(raw.basket as Record<string, unknown>)) if (['carrot', 'tomato', 'pumpkin'].includes(k) && Number(v) > 0) bk[k] = Math.floor(Number(v));
+  if (raw.basket && typeof raw.basket === 'object') for (const [k, v] of Object.entries(raw.basket as Record<string, unknown>)) if (['carrot', 'tomato', 'pumpkin', 'apple'].includes(k) && Number(v) > 0) bk[k] = Math.floor(Number(v));
   p.basket = bk;
   p.treasureMap = Number(p.treasureMap) || 0;
   p.treasureFound = Number(p.treasureFound) || 0;
   p.quizDay = typeof p.quizDay === 'string' ? p.quizDay : '';
   p.kiteDay = typeof p.kiteDay === 'string' ? p.kiteDay : '';
+  p.applesDay = typeof p.applesDay === 'string' ? p.applesDay : '';
   p.quizRight = toArray(raw.quizRight, []).map(Number).filter((n) => n > 0);
   // Dents: keep only well-formed ones (the database may turn arrays into objects).
   const dents: Record<string, Dent[]> = {};

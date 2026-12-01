@@ -12,6 +12,8 @@ export const CROPS: { id: CropId; emoji: string; price: number; minutes: number;
 ];
 /** Vegetables you get from one harvest (the 16 plants in the four beds give 8 good ones). */
 export const HARVEST = 8;
+/** Everything you can sell at the supermarket: the vegetables, and the apples from the orchard. */
+export const SELLABLE: { id: string; emoji: string; sell: number }[] = [...CROPS, { id: 'apple', emoji: '🍎', sell: 2 }];
 export const cropOf = (id: string) => CROPS.find((c) => c.id === id);
 
 /** How far the garden has grown: 0 (just sown) .. 1 (ripe), from the sowing time (epoch ms). */
