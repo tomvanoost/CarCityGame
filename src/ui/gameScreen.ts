@@ -27,6 +27,7 @@ import { sameState } from '../game/play/sameState';
 import { addPhoto, downloadPhoto, loadPhotos } from './photos';
 import { BOOK_RETURN_REWARD, quizRound, STORIES } from '../game/play/library';
 import { BREAD_DELIVERY_REWARD } from '../game/play/bakery';
+import { EGG_DELIVERY_REWARD } from '../game/play/eggStand';
 import { CROPS } from '../game/play/garden';
 import { awardSticker } from './stickers';
 import { BigMap, Minimap, renderBaseMap, type MapPlaces } from './cityMap';
@@ -354,6 +355,8 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'ride' && c.ride === 'picnic' ? `🧺 ${t('ridePicnic')} (${game.picnicBaskets})`
         : c.kind === 'ride' && c.ride === 'sled' ? `🛷 ${t('rideSled')}`
         : c.kind === 'ride' && c.ride === 'read' ? `📖 ${t('readStory')}`
+        : c.kind === 'takeEggs' ? `🥚 ${t('takeEggs')}`
+        : c.kind === 'deliverEggs' ? `🥚 ${t('deliverEggs')} +${euro(EGG_DELIVERY_REWARD)}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
         : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`
