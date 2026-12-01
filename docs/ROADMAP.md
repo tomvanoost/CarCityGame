@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Wet footprints after rain** (graphics): right after the rain stops, walking leaves a short trail
-  of fading darker footprints on the sidewalk (one instanced mesh of small decals, a dozen at most), gone once
-  the street is dry.
-
 - [ ] **Delivery board** (feature): one small "📋 Bezorgklusjes" card in the menu that lists the delivery
   jobs (books, bread, postcard, eggs) with where to start each one and a ✓ when you have its sticker, so kids
   can find them. Big buttons, NL + EN.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Lighter people far away** (performance): measure the pedestrians' draw calls and triangles at the
   measuring spots (skinned meshes are expensive on tablets) and use a simpler version or fewer far-away
   walkers; nothing close may look worse.
+
+- [ ] **Steam from wet roads in the sun** (graphics): when the sun comes out right after rain, faint wisps
+  of steam rise from the sunny asphalt near you for a minute (a few soft particles, shares the vapour points),
+  gone once the road is dry.
 
 (Add new ideas here, in order, for the next runs.)

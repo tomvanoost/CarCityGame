@@ -98,6 +98,7 @@ import { HeatShimmer } from '../world/heatShimmer';
 import { CityLights } from '../world/cityLights';
 import { LakeLights } from '../world/lakeLights';
 import { RainRipples } from '../world/rainRipples';
+import { Footprints } from '../world/footprints';
 import { townChimneys } from '../city/outskirtsBuilder';
 import { sounds } from './sounds';
 import { Radio, type StationId } from './radio';
@@ -262,6 +263,7 @@ export class Game {
   private cityLights?: CityLights;
   private lakeLights?: LakeLights;
   private rainRipples?: RainRipples;
+  private footprints?: Footprints;
   /** Water drops when you drive through a puddle after the rain. */
   private splashes = new Splashes();
   /** Exhaust puffs and breath on cold mornings. */
@@ -560,6 +562,8 @@ export class Game {
     this.scene.add(this.lakeLights.group);
     this.rainRipples = new RainRipples(city.layout);
     this.scene.add(this.rainRipples.mesh);
+    this.footprints = new Footprints();
+    this.scene.add(this.footprints.mesh);
     if (this.grassRadius > 0) {
       // (No grass blades growing through the picnic blanket.)
       this.grass = new GrassField(city.layout, (x, z) => this.world!.pointBlocked(x, z) || !!this.picnic?.covers(x, z), this.grassRadius);
@@ -2784,6 +2788,7 @@ export class Game {
     this.cityLights?.update(dt, this.renderer.getPixelRatio());
     this.lakeLights?.update(dt, this.camera.position);
     this.rainRipples?.update(dt, this.camera.position, this.weather?.amount ?? 0, !!this.icePond?.frozen);
+    this.footprints?.update(dt, this.mode === 'walking' && !this.ride && this.player && !this.player.onIce ? this.player : null, (this.weather?.amount ?? 0) > 0.05);
     this.lamps?.update(dt);
     // Frozen pond: walk onto it and you skate; 5 seconds of skating = the sticker.
     if (this.icePond && this.player) {
@@ -2957,6 +2962,7 @@ export class Game {
     this.lakeLights?.dispose();
     this.eggStand?.dispose();
     this.rainRipples?.dispose();
+    this.footprints?.dispose();
     for (const rt of Object.values(this.mirrorRT)) rt.dispose();
     if (this.mirrorBlit) { this.mirrorBlit.mat.dispose(); (this.mirrorBlit.scene.children[0] as THREE.Mesh).geometry.dispose(); }
     this.treehouse?.dispose();
