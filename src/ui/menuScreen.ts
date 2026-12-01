@@ -9,6 +9,7 @@ import type { Screen } from './screens';
 import { openStickerBook } from './stickers';
 import { openSettings } from './settings';
 import { openFeatures } from './features';
+import { openDeliveries } from './deliveries';
 import { STICKERS } from '../game/stickers';
 import { renderMissions } from './missions';
 
@@ -50,6 +51,7 @@ export const menuScreen: Screen = (root, nav) => {
 
   let closeSettings: (() => void) | null = null;
   let closeFeatures: (() => void) | null = null;
+  let closeDeliveries: (() => void) | null = null;
   let saveTimer = 0;
   const renderCar = () => {
     const prof = getProfile()!;
@@ -94,8 +96,9 @@ export const menuScreen: Screen = (root, nav) => {
     picker,
     actions,
     h('button', { class: 'icon-btn logout', onclick: logout, 'aria-label': t('logout'), title: t('logout') }, svgIcon(icons.logout, 22)),
-    // Top right, in one row: 📋 Features (everything the game has) and ⚙️ Settings.
+    // Top right, in one row: 🧺 Deliveries, 📋 Features (everything the game has) and ⚙️ Settings.
     h('div', { class: 'menu-top-btns' },
+      h('button', { class: 'btn settings-btn features-btn deliveries-btn', onclick: () => { closeDeliveries = openDeliveries(); }, 'aria-label': t('deliveriesTitle'), title: t('deliveriesTitle') }, '🧺 ', h('span', {}, t('deliveriesShort'))),
       h('button', { class: 'btn settings-btn features-btn', onclick: () => { closeFeatures = openFeatures(); }, 'aria-label': t('features'), title: t('features') }, '📋 ', h('span', {}, t('features'))),
       h('button', { class: 'btn settings-btn', onclick: () => { closeSettings = openSettings(); }, 'aria-label': t('settings'), title: t('settings') }, '⚙️ ', h('span', {}, t('settings'))),
     ),
@@ -114,6 +117,7 @@ export const menuScreen: Screen = (root, nav) => {
     document.querySelector('.sticker-book')?.remove();
     closeSettings?.();
     closeFeatures?.();
+    closeDeliveries?.();
     showroom.dispose();
     avatarView.dispose();
   };

@@ -648,3 +648,20 @@ button, input { font: inherit; color: inherit; }
   letter-spacing: 3px; text-transform: uppercase; text-align: center; }
 .plate-input::placeholder { color: rgba(28, 29, 32, .35); letter-spacing: 1px; font-size: 18px; }
 .plate-save { height: 52px; white-space: nowrap; }
+
+/* 🧺 Delivery board (home menu). */
+.deliveries-intro { margin: 0 0 10px; font-weight: 700; }
+.delivery-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.delivery-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #f4f7fb; }
+.delivery-row.done { background: #e3f8ea; }
+.delivery-emoji { font-size: 30px; }
+.delivery-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.delivery-text b { font-size: 17px; }
+.delivery-text small { font-size: 14px; opacity: 0.8; }
+.delivery-reward { font-weight: 900; color: #16883f; white-space: nowrap; }
+.delivery-check { font-size: 22px; }
+/* Narrow phones: the three top buttons (Deliver, Features, Settings) as big icons only, so they fit. */
+@media (max-width: 560px) {
+  .menu-top-btns .btn.settings-btn span { display: none; }
+  .menu-top-btns .btn.settings-btn { font-size: 22px; min-width: 52px; padding-left: 12px; padding-right: 12px; }
+}
