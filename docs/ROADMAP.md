@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Soft rain ripples on the lake** (graphics): when it rains, small expanding rings dot the lake
-  and the park pond near the camera (one instanced mesh, rings drawn in the shader), fading out when the rain
-  stops.
-
 - [ ] **Farm egg delivery** (feature): at the petting farm you can take a little box of fresh eggs to
   the bakery in the lake town (arrow + minimap, carry slot like the books and bread) for a small reward and a
   happy toast. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Cheaper traffic cars far away** (performance): measure the draw calls and triangles of the
   traffic cars at the six measuring spots and use the light one-mesh version sooner for cars that are
   far away or behind you; nothing close may look worse.
+
+- [ ] **Wet footprints after rain** (graphics): right after the rain stops, walking leaves a short trail
+  of fading darker footprints on the sidewalk (one instanced mesh of small decals, a dozen at most), gone once
+  the street is dry.
 
 (Add new ideas here, in order, for the next runs.)
