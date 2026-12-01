@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addWetShine } from './wetPaint';
 import { loadGltf } from '../../engine/assets';
 import { contactShadow, SEATED_SCALE, type BuiltCar } from './carBuilder';
 import { SKETCHFAB_VEHICLES } from './sketchfabManifest';
@@ -249,6 +250,7 @@ export async function loadSketchfabVehicle(id: string, color?: THREE.ColorRepres
       return m;
     });
     mesh.material = Array.isArray(mesh.material) ? next : next[0];
+    next.forEach(addWetShine); // glossier in the rain
   });
   const root = new THREE.Group();
   root.add(model);

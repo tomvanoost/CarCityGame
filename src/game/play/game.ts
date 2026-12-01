@@ -10,6 +10,7 @@ import { getVehicle } from '../vehicles/catalog';
 import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../vehicles/carBuilder';
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
+import { updateWetShine } from '../vehicles/wetPaint';
 import { Wipers } from '../vehicles/wipers';
 import { CAR_INV, DROPS, DROP_SLANT, DROP_TIME, FROST, MIST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
@@ -2899,6 +2900,7 @@ export class Game {
       sounds.rain(this.weather.amount);
       this.wipers?.update(dt, this.weather.amount);
       this.traffic?.setRain(this.weather.amount);
+      updateWetShine(WEATHER.wet.value); // cars glossier while wet
     }
     this.lightTimer -= dt;
     if (this.lightTimer <= 0) { this.lightTimer = 0.5; this.applyLight(); }
