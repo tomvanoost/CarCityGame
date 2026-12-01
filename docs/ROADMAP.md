@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Steam from wet roads in the sun** (graphics): when the sun comes out right after rain, faint wisps
-  of steam rise from the sunny asphalt near you for a minute (a few soft particles, shares the vapour points),
-  gone once the road is dry.
-
 - [ ] **Window box flowers in the lake town** (feature): at the flower stall you can buy a window box
   (€10) and hang it under a window of your own home; it blooms in a few colors and the bees visit it
   (one merged mesh, saved in your profile). NL + EN.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Fewer shader programs** (performance): count the compiled shader programs at the six measuring
   spots (renderer.info.programs) and merge materials that differ only in a setting that doesn't need its
   own program, so loading is faster and tablets stutter less when new things come into view.
+
+- [ ] **Puddle splashes when walking** (graphics): stepping into a puddle on the wet street throws up a
+  few small droplets and a ring (reuses the splash points and the puddle positions), only while the
+  puddles are there.
 
 (Add new ideas here, in order, for the next runs.)

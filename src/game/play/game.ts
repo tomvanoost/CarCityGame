@@ -9,11 +9,11 @@ import { HALF_CITY, LINES } from '../city/layout';
 import { getVehicle } from '../vehicles/catalog';
 import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../vehicles/carBuilder';
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
-import { Weather } from '../world/weather';
+import { WEATHER, Weather } from '../world/weather';
 import { Wipers } from '../vehicles/wipers';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
-import { CollisionWorld } from './collision';
+import { CollisionWorld, groundHeight } from './collision';
 import { FollowCamera } from './followCamera';
 import type { Input } from './input';
 import { type JobKind, Jobs, type ActiveJob, type PlaceKey } from './jobs';
@@ -2391,6 +2391,13 @@ export class Game {
    * Returns true when the camera was moved for this frame (it is put back after rendering).
    */
   /** Where steam rises now: the big mug on the hot chocolate stand, and the mug in your hand. */
+  /** Steam from the roads (0..1): the sun is out right after a rain shower, while the asphalt is still wet. */
+  private roadSteam(): number {
+    const h = (this.clock / 60) % 24;
+    if ((this.weather?.amount ?? 0) > 0.02 || h < 8 || h > 17.5) return 0;
+    return Math.min(1, Math.max(0, (WEATHER.wet.value - 0.2) / 0.6));
+  }
+
   private steamSpots(): { p: THREE.Vector3; big: boolean }[] {
     const out: { p: THREE.Vector3; big: boolean }[] = [];
     if (this.hotChoc?.group.visible && Math.hypot(this.focus.x - this.hotChoc.front.x, this.focus.z - this.hotChoc.front.z) < 80) out.push({ p: this.hotChoc.steamAt(this.steamTmp[0]), big: true });
@@ -2822,7 +2829,8 @@ export class Game {
       const live = !this.paused && !this.photo, pl = this.player;
       this.vapour.update(dt, morningChill(this.clock), this.camera, this.renderer.domElement.height,
         live && this.mode === 'driving' && !v.spec.electric ? { x: v.x, z: v.z, heading: v.heading, speed: v.speed, length: v.length, width: v.width, y: v.root.position.y, throttle: this.lastThrottle, bike: v.isBike } : null,
-        live && this.mode === 'walking' && pl && !pl.swimming ? { x: pl.x, z: pl.z, heading: pl.heading, y: pl.y } : null, this.steamSpots());
+        live && this.mode === 'walking' && pl && !pl.swimming ? { x: pl.x, z: pl.z, heading: pl.heading, y: pl.y } : null, this.steamSpots(),
+        live ? { amount: this.roadSteam(), x: this.focus.x, z: this.focus.z, ground: groundHeight } : null);
     }
     this.updateHunt(dt, pos);
     if (this.world) {

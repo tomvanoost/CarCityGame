@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { HALF_CITY, isOnRoad } from '../city/layout';
+import { outRoadDistance, OUT_ROAD_HALF } from '../city/outskirts';
 
 const MAX = 96;
 
@@ -29,6 +31,7 @@ export class Vapour {
   private carry = 0;
   private breath = 1;
   private steamT = 0;
+  private roadT = 0;
 
   constructor() {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -76,8 +79,25 @@ export class Vapour {
    */
   update(dt: number, chill: number, camera: THREE.PerspectiveCamera, viewportHeight: number,
     car: { x: number; z: number; heading: number; speed: number; length: number; width: number; y: number; throttle: number; bike: boolean } | null,
-    walker: { x: number; z: number; heading: number; y: number } | null, steam: { p: THREE.Vector3; big: boolean }[] = []) {
+    walker: { x: number; z: number; heading: number; y: number } | null, steam: { p: THREE.Vector3; big: boolean }[] = [],
+    road: { amount: number; x: number; z: number; ground: (x: number, z: number) => number } | null = null) {
     dt = Math.min(dt, 0.05);
+    // Sun after rain: faint wisps of steam rising from the wet asphalt around you (only on the roads).
+    if (road && road.amount > 0.02) {
+      this.roadT -= dt * (2 + 3 * road.amount);
+      while (this.roadT <= 0) {
+        this.roadT += 1;
+        for (let k = 0; k < 6; k++) {
+          const a = Math.random() * Math.PI * 2, d = 5 + Math.random() * 22;
+          const x = road.x + Math.cos(a) * d, z = road.z + Math.sin(a) * d;
+          const onRoad = Math.abs(x) < HALF_CITY && Math.abs(z) < HALF_CITY ? isOnRoad(x, z) : outRoadDistance(x, z) < OUT_ROAD_HALF;
+          if (!onRoad) continue;
+          this.add({ x, y: road.ground(x, z) + 0.1, z, vx: 0.15 + (Math.random() - 0.5) * 0.2, vy: 0.22 + Math.random() * 0.15, vz: (Math.random() - 0.5) * 0.2,
+            age: 0, life: 3 + Math.random() * 1.5, s0: 0.6, s1: 3 + Math.random(), a: 0.42 * road.amount });
+          break;
+        }
+      }
+    } else this.roadT = 0;
     // Steam from hot drinks (the hot chocolate stand, a mug in your hand): small puffs that rise and fade.
     this.steamT -= dt;
     if (steam.length && this.steamT <= 0) {
