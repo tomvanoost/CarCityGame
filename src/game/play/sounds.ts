@@ -366,6 +366,17 @@ class Sounds {
     this.tone(ctx, 'sine', 2637, t + 0.08, 0.25, 0.03);
   }
 
+  /** A happy duck quack: two short nasal honks. */
+  quack(vol = 1) {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      this.tone(ctx, 'sawtooth', 560, t + i * 0.18, 0.11, 0.035 * vol, 380);
+      this.tone(ctx, 'square', 280, t + i * 0.18, 0.09, 0.015 * vol, 200);
+    }
+  }
+
   /** Ice cubes clinking in a glass: a few short, high glassy tings. */
   clink() {
     const ctx = this.ready();

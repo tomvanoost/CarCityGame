@@ -87,6 +87,9 @@ export class RainRipples {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** Bread crumbs landing on the park pond at (x, z): a little ring there. */
+  crumb(x: number, z: number) { this.stepRing(x, this.pond.y - 0.02, z); }
+
   /** Every frame: the camera, how much it rains (0..1) and whether the pond is frozen. */
   update(dt: number, cam: THREE.Vector3, rain: number, pondFrozen: boolean) {
     // Footstep rings: grow once and stay gone (2 = hidden).

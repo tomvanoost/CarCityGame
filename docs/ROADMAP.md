@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Feed the ducks with bread** (feature): take a bread roll from the bakery (ctxAlt, like the bread
-  basket) to the park pond and throw crumbs: the ducks paddle over and quack happily; a 🦆 sticker.
-  NL + EN, works with touch and controllers.
-
 - [ ] **Lighter traffic car shadows** (performance): give each traffic car one simple shadow-only box
   (body) instead of its body meshes in the shadow pass, like the wheel cylinders of your own car; compare
   close-up screenshots of parked traffic at low sun before / after, count the shadow draws.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Soft sun glare on the windscreen** (graphics): when you drive towards a low sun in the dashboard
   view, a soft warm glow on the windscreen glass (in the existing glass shader, from the sun direction),
   no extra draw calls; it must never hide the road.
+
+- [ ] **Bubble wand at the toy shop corner** (feature): buy a bubble wand (€3) at the ice cream stand in
+  the park; the second button blows a stream of soap bubbles that float up and pop (one instanced mesh),
+  with a 🫧 sticker. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

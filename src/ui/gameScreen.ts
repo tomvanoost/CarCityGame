@@ -359,6 +359,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'pickApples' ? (c.done ? `🍎 ${t('applesDone')}` : `🍎 ${t('pickApples')}`)
         : c.kind === 'takeEggs' ? `🥚 ${t('takeEggs')}`
         : c.kind === 'deliverEggs' ? `🥚 ${t('deliverEggs')} +${euro(EGG_DELIVERY_REWARD)}`
+        : c.kind === 'feedDucks' ? `🦆 ${t('feedDucks')}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
         : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`
@@ -687,13 +688,23 @@ export const gameScreen: Screen = (root, nav) => {
       b.addEventListener('click', () => { if (ok && game.bakeApplePie()) { close(); toast(t('pieBaked')); } else toast(t('bk_pie_need')); });
       return b;
     };
+    // 🦆 A free bag of bread for the ducks on the park pond (not when your hands are full).
+    const duckTile = () => {
+      const ok = !game.carry;
+      const b = h('button', { class: `tile snack-tile${ok ? '' : ' disabled'}` },
+        h('span', { class: 'tile-emoji' }, '🦆'),
+        h('b', {}, t('bk_duck')),
+        h('small', {}, ok ? t('bk_duck_info') : t('bk_duck_full')));
+      b.addEventListener('click', () => { if (game.takeDuckBread()) close(); else toast(t('bk_duck_full')); });
+      return b;
+    };
     fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🥐 ${t('bakery')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
       ),
       h('h3', {}, t('pickTreat')),
-      h('div', { class: 'tiles' }, picnicTile(close), pieTile(), ...BAKERY.map((it) => {
+      h('div', { class: 'tiles' }, picnicTile(close), pieTile(), duckTile(), ...BAKERY.map((it) => {
         const b = h('button', { class: 'tile snack-tile' },
           h('span', { class: 'tile-emoji' }, it.emoji),
           h('b', {}, `${t(`bk_${it.id}` as TKey)} ${euro(it.price)}`),

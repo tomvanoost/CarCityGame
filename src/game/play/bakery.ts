@@ -37,6 +37,16 @@ export function breadBasketGeometry(): THREE.BufferGeometry {
   return mergeGeometries(parts)!;
 }
 
+/** A little paper bag of old bread for the ducks, to carry in your hand (y up, about 15 cm). */
+export function duckBreadGeometry(): THREE.BufferGeometry {
+  return mergeGeometries([
+    paint(new THREE.BoxGeometry(0.1, 0.13, 0.06).translate(0, 0.065, 0), '#d9c09a'), // paper bag
+    paint(new THREE.BoxGeometry(0.102, 0.02, 0.062).translate(0, 0.12, 0), '#c4a87e'), // folded top edge
+    paint(new THREE.SphereGeometry(0.03, 8, 6).scale(1.2, 0.8, 1).translate(-0.015, 0.14, 0), '#d99a4e'), // bread peeking out
+    paint(new THREE.SphereGeometry(0.025, 8, 6).scale(1, 0.8, 1).translate(0.02, 0.135, 0.01), '#e0a95e'),
+  ])!;
+}
+
 /** A small warm apple pie with a lattice top, to hold in your hand (about 14 cm across, standing up a bit). */
 export function applePieGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [
