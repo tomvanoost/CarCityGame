@@ -1648,6 +1648,30 @@ export class Game {
     r.setViewport(0, 0, cssW, cssH);
   }
 
+  /**
+   * Parts of your own car a wing mirror can't see: it looks backwards, so nothing ahead of it (front
+   * wheels, headlights, the bonnet), and nothing on the other side of the car (those wheels, lights,
+   * doors). Worked out once per car and side (in the car's own space).
+   */
+  private mirrorBlindCache = new WeakMap<THREE.Object3D, Record<string, THREE.Object3D[]>>();
+  private mirrorBlind(v: Vehicle, side: 1 | -1, mirrorZ: number): THREE.Object3D[] {
+    const root = v.car.root;
+    let c = this.mirrorBlindCache.get(root);
+    if (!c) this.mirrorBlindCache.set(root, (c = {}));
+    const key = String(side);
+    if (c[key]) return c[key];
+    // The wheels (rim, tyre, brake disc each): only the rear wheel on the mirror's own side can be seen.
+    // (The car's parts are merged per material and span the whole car, so only the wheels can be told apart.)
+    const w = v.car.wheels, out = new Set<THREE.Object3D>();
+    for (const p of [w.fl, w.fr, w.rl, w.rr]) {
+      const ahead = p.position.z > mirrorZ, otherSide = p.position.x * side < 0;
+      if (ahead || otherSide) out.add(p);
+    }
+    // Bikes share one pivot per axle: never hide the one that's also the visible wheel.
+    for (const p of [w.rl, w.rr]) if (p.position.z <= mirrorZ && p.position.x * side >= 0) out.delete(p);
+    return (c[key] = [...out]);
+  }
+
   /** Draws the view from one wing mirror into its picture. */
   private drawMirror(v: Vehicle, side: 1 | -1, rt: THREE.WebGLRenderTarget, aspect: number) {
     const r = this.renderer;
@@ -1665,7 +1689,10 @@ export class Game {
     r.setRenderTarget(rt);
     r.clear(true, true, false);
     // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
-    const hide = v.mirrorHide, was = hide.map((m) => m.visible);
+    // Also small things you don't miss in a little mirror: grass blades, falling leaves, coins, the
+    // turn lines on the road and the birds.
+    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group];
+    const hide = [...v.mirrorHide, ...this.mirrorBlind(v, side, back.z), ...skip.filter((o): o is THREE.Object3D => !!o)], was = hide.map((m) => m.visible);
     for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
     hide.forEach((m, i) => { m.visible = was[i]; });

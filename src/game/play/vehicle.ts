@@ -79,7 +79,8 @@ export class Vehicle {
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh || !m.castShadow) return;
+      // (All parts, also the ones that already cast no shadow: those were missing from the mirror list.)
+      if (!m.isMesh) return;
       if (INSIDE.test(m.name)) { m.castShadow = false; this.mirrorHide.push(m); return; }
       if (m.userData.wheelPart) return;
       box.setFromObject(m).getSize(size);
