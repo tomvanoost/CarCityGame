@@ -5,6 +5,16 @@ export const FROST = { value: 0 };
 /** How misted up the windows are from the inside (0..1): standing still in the rain. */
 export const MIST = { value: 0 };
 
+/**
+ * Raindrops on the side windows: how many (0..1, it rains), their clock (runs faster while driving), how
+ * far they slant backwards (driving: the wind blows them back) and the car's inverse world matrix (the
+ * drops run in the car's own frame: +Z forward, X to the sides, Y up).
+ */
+export const DROPS = { value: 0 };
+export const DROP_TIME = { value: 0 };
+export const DROP_SLANT = { value: 0 };
+export const CAR_INV = { value: new THREE.Matrix4() };
+
 const GLASS = /glass|window|windshield|windscreen|wind_?screen/i;
 /** Colored lamp glass (tail lights, indicators) stays as it is. */
 const LAMP = /red|orange|amber|tail|indicator|lamp|turn/i;
@@ -37,12 +47,22 @@ export function applyFrost(root: THREE.Object3D): number {
           shader.uniforms.uMist = MIST;
           shader.uniforms.uLo = r.lo;
           shader.uniforms.uHi = r.hi;
-          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLo, uHi;\nvarying vec3 vFrostPos;\nvarying float vFrostH;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFrostPos = position;\nvFrostH = (position.y - uLo) / max(uHi - uLo, 1e-4);');
+          shader.uniforms.uDrops = DROPS;
+          shader.uniforms.uDropT = DROP_TIME;
+          shader.uniforms.uSlant = DROP_SLANT;
+          shader.uniforms.uCarInv = CAR_INV;
+          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLo, uHi;\nuniform mat4 uCarInv;\nvarying vec3 vFrostPos, vCarPos;\nvarying float vFrostH, vSide;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vFrostPos = position;
+            vFrostH = (position.y - uLo) / max(uHi - uLo, 1e-4);
+            // In the car's own frame: where on the car, and whether this glass faces sideways (a side window).
+            mat4 toCar = uCarInv * modelMatrix;
+            vCarPos = (toCar * vec4(position, 1.0)).xyz;
+            vSide = abs(normalize(mat3(toCar) * normal).x);`);
           shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-            uniform float uFrost, uMist;
-            varying vec3 vFrostPos;
-            varying float vFrostH;
+            uniform float uFrost, uMist, uDrops, uDropT, uSlant;
+            varying vec3 vFrostPos, vCarPos;
+            varying float vFrostH, vSide;
             float frostHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
             float frostNoise(vec3 p) {
               vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -63,9 +83,43 @@ export function applyFrost(root: THREE.Object3D): number {
               float mist = edge * uMist;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.92), mist * 0.85);
               diffuseColor.a = mix(diffuseColor.a, 0.62, mist);
+            }
+            if (uDrops > 0.001 && vSide > 0.6) {
+              // Raindrops running down the side windows: in narrow lanes (slanting backwards while you
+              // drive), some lanes with a drop sliding down and a thin wet trail above it, plus tiny beads.
+              float W = 0.06;
+              float u = vCarPos.z - vCarPos.y * uSlant;
+              float lane = floor(u / W);
+              float r1 = frostHash(vec3(lane, 1.7, 3.1)), r2 = frostHash(vec3(lane, 5.3, 9.2));
+              float x = (fract(u / W) - 0.5) * W;
+              float body = 0.0, rim = 0.0, trail = 0.0;
+              if (r1 < uDrops * 0.5) {
+                float R = 0.006 + r2 * 0.005; // drop size
+                float head = fract(r2 * 7.0 - uDropT * (0.12 + r1 * 0.4)) * 1.4; // the drop's height (1.4 m loop)
+                float dy = mod(vCarPos.y - head + 0.7, 1.4) - 0.7; // above (+) / below (-) the drop
+                float d = length(vec2(x, min(dy, 0.0) * 0.8 + max(dy, 0.0) * 1.5)) / R;
+                body = 1.0 - smoothstep(0.75, 1.0, d);
+                rim = smoothstep(0.5, 0.85, d) * body;
+                trail = step(0.0, dy) * (1.0 - smoothstep(0.0, 0.18, dy)) * (1.0 - smoothstep(R * 0.2, R * 0.45, abs(x)));
+              }
+              // Round beads sitting on the glass, each a different size.
+              vec2 g = vec2(vCarPos.z, vCarPos.y) / 0.05;
+              vec2 bc = floor(g), bf = fract(g) - 0.5;
+              float bh = frostHash(vec3(bc, 4.4));
+              vec2 off = vec2(frostHash(vec3(bc, 8.8)), frostHash(vec3(bc, 2.2))) - 0.5;
+              float bd = length(bf - off * 0.5) / (0.07 + 0.12 * frostHash(vec3(bc, 6.6)));
+              float bead = step(1.0 - uDrops * 0.3, bh) * (1.0 - smoothstep(0.7, 1.0, bd));
+              body = max(body, bead);
+              rim = max(rim, bead * smoothstep(0.45, 0.85, bd));
+              float k = min(1.0, uDrops * 2.0);
+              // A drop: brighter inside (catching the sky) with a darker edge, like a little lens; the trail is just wet.
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.98), body * (1.0 - rim) * 0.5 * k);
+              diffuseColor.rgb *= 1.0 - rim * 0.5 * k;
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.9, 0.95), trail * 0.18 * k);
+              diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, 0.55), max(body, trail * 0.3) * k);
             }`);
         };
-        f.customProgramCacheKey = () => 'carFrost2';
+        f.customProgramCacheKey = () => 'carFrost3';
         done.set(m, (c = f));
       } else {
         // (The same glass on several meshes: the height range covers them all.)

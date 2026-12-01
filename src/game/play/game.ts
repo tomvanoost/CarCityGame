@@ -11,7 +11,7 @@ import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../veh
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
 import { Wipers } from '../vehicles/wipers';
-import { FROST, MIST, applyFrost } from '../vehicles/frost';
+import { CAR_INV, DROPS, DROP_SLANT, DROP_TIME, FROST, MIST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
 import { CollisionWorld, groundHeight } from './collision';
@@ -2918,6 +2918,15 @@ export class Game {
         // driving (the fan) clears them in a few seconds.
         const wet = (this.weather?.amount ?? 0) > 0.2 && this.mode === 'driving';
         MIST.value = wet && !moving ? Math.min(1, MIST.value + dt / 40) : Math.max(0, MIST.value - dt / 6);
+        // Raindrops running down the side windows: more as it rains harder, drying up slowly after; while
+        // driving they run faster and the wind blows them backwards.
+        const rain = this.weather?.amount ?? 0, sp = Math.abs(this.vehicle.speed);
+        DROPS.value += (Math.min(1, rain * 1.3) - DROPS.value) * Math.min(1, dt / (rain > DROPS.value ? 6 : 25));
+        if (DROPS.value > 0.001) {
+          DROP_TIME.value += dt * (1 + Math.min(3, sp / 6));
+          DROP_SLANT.value += (Math.min(1.6, sp / 12) - DROP_SLANT.value) * Math.min(1, dt * 2);
+          CAR_INV.value.copy(this.vehicle.root.matrixWorld).invert();
+        }
         FROST.value = !this.icePond.frozen ? Math.max(0, FROST.value - dt / 20)
           : moving ? Math.max(0, FROST.value - dt / 30) : Math.min(1, FROST.value + dt / 150);
       }
