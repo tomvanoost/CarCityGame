@@ -422,7 +422,12 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
       for (const g of splitCells(cacti, 500)) extras.push(new THREE.Mesh(track(g), natMat)); // the desert is 1.7 km wide
       cacti.dispose();
     }
-    if (rockParts.length) extras.push(new THREE.Mesh(track(flatNormals(mergeGeometries(rockParts)!)), natMat));
+    if (rockParts.length) {
+      // (In 500 m cells too: as one mesh across the whole desert it was in every shadow update there.)
+      const rocks = flatNormals(mergeGeometries(rockParts)!);
+      for (const g of splitCells(rocks, 500)) extras.push(new THREE.Mesh(track(g), natMat));
+      rocks.dispose();
+    }
     for (const m of extras) { m.castShadow = true; m.receiveShadow = true; }
 
     addChunks(extras);
@@ -462,7 +467,11 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
     const sails = new THREE.InstancedMesh(track(sailParts.build()), sailMat, Math.max(1, T.windmills.length));
     sails.count = T.windmills.length;
     sails.castShadow = true;
-    sails.frustumCulled = false;
+    // Culled like any mesh (was always drawn, also its shadow, even in the city): a sphere around all
+    // the windmills, with room for the turning sails.
+    const pts = T.windmills.map((w) => new THREE.Vector3(w.x, 12, w.z));
+    sails.boundingSphere = pts.length ? new THREE.Sphere().setFromPoints(pts) : new THREE.Sphere(new THREE.Vector3(), 1);
+    sails.boundingSphere.radius += 12;
     const sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), se = new THREE.Euler(), sp = new THREE.Vector3(), ss = new THREE.Vector3(1, 1, 1);
     let spin = 0;
     const placeSails = () => {

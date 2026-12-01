@@ -3,6 +3,7 @@ import type { BuiltCar } from '../vehicles/carBuilder';
 import { loadVehicle, vehicleDims } from '../vehicles/factory';
 import type { VehicleSpec } from '../vehicles/types';
 import { groundHeight, type CollisionWorld } from './collision';
+import { SHADOW_ONLY_LAYER } from '../../engine/nearShadows';
 
 export interface Obstacle { x: number; z: number; r: number }
 
@@ -86,7 +87,42 @@ export class Vehicle {
       box.setFromObject(m).getSize(size);
       if (Math.max(size.x, size.y, size.z) < small) { m.castShadow = false; this.mirrorHide.push(m); }
     });
+    // The wheels: their detailed tires and rims (tens of thousands of vertices, several parts per wheel)
+    // stop casting; a plain shadow-only cylinder of the same size in each wheel pivot casts instead.
+    // It steers with the wheel; a cylinder looks the same rolling. The shadow looks the same.
+    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), v = new THREE.Vector3();
+    for (const p of new Set(Object.values(this.car.wheels))) {
+      const parts: THREE.Mesh[] = [];
+      p.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.wheelPart && m.castShadow) parts.push(m); });
+      if (!parts.length) continue;
+      inv.copy(p.matrixWorld).invert();
+      box.makeEmpty();
+      for (const m of parts) {
+        // Only the vertices this part uses (the wheel parts share the whole car's vertex buffer; the
+        // index picks theirs, so the geometry's own bounding box would cover the whole car).
+        const pos = m.geometry.getAttribute('position'), idx = m.geometry.getIndex();
+        rel.multiplyMatrices(inv, m.matrixWorld);
+        const n = idx ? idx.count : pos.count;
+        for (let i = 0; i < n; i++) box.expandByPoint(v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(rel));
+        m.castShadow = false;
+      }
+      // (Pivot space: the axle is X, the wheel center at the origin.)
+      const r = Math.max(Math.abs(box.min.y), box.max.y, Math.abs(box.min.z), box.max.z);
+      const w = Math.max(0.05, box.max.x - box.min.x);
+      const geo = new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2).translate((box.min.x + box.max.x) / 2, 0, 0);
+      const proxy = new THREE.Mesh(geo, Vehicle.shadowMat);
+      proxy.name = 'CCG_WHEEL_SHADOW';
+      proxy.castShadow = true;
+      proxy.receiveShadow = false;
+      proxy.layers.set(SHADOW_ONLY_LAYER);
+      p.add(proxy);
+      this.wheelShadows.push(proxy);
+    }
   }
+
+  /** Shadow-only wheel cylinders (see trimShadows); the material is never drawn in color. */
+  private wheelShadows: THREE.Mesh[] = [];
+  private static shadowMat = new THREE.MeshBasicMaterial();
 
   /** Small parts and the inside of the car: not worth drawing again in the little wing mirrors. */
   readonly mirrorHide: THREE.Mesh[] = [];
@@ -225,6 +261,7 @@ export class Vehicle {
   }
 
   dispose() {
+    for (const m of this.wheelShadows) { m.geometry.dispose(); m.removeFromParent(); }
     this.car.dispose();
     this.root.removeFromParent();
   }

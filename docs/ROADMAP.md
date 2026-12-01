@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer shadow casters far away** (performance): skip casting shadows for small far props (bales,
-  rocks, fence posts) beyond the shadow camera's sharp range, measured with the draw-call counter before
-  / after at the park, lake beach and desert; nothing may look worse up close.
-
 - [ ] **Wet shine on the cars in the rain** (graphics): while it rains, traffic cars and your own car look
   a bit glossier (lower roughness on the paint through the shared WEATHER.wet uniform), drying slowly
   after the shower; no extra draw calls or programs.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Feed the ducks with bread** (feature): take a bread roll from the bakery (ctxAlt, like the bread
   basket) to the park pond and throw crumbs: the ducks paddle over and quack happily; a 🦆 sticker.
   NL + EN, works with touch and controllers.
+
+- [ ] **Lighter traffic car shadows** (performance): give each traffic car one simple shadow-only box
+  (body) instead of its body meshes in the shadow pass, like the wheel cylinders of your own car; compare
+  close-up screenshots of parked traffic at low sun before / after, count the shadow draws.
 
 (Add new ideas here, in order, for the next runs.)
