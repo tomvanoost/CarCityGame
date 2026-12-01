@@ -11,6 +11,7 @@ import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials } from '../veh
 import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
 import { Wipers } from '../vehicles/wipers';
+import { FROST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
 import { CollisionWorld, groundHeight } from './collision';
@@ -23,7 +24,7 @@ import { Pedestrians } from './pedestrians';
 import { BIRD_KINDS, Wildlife, type BirdKind } from './wildlife';
 import { MAX_BASKETS, PICNIC_PRICE, Picnic } from './picnic';
 import { Treehouse } from './treehouse';
-import { IcePond } from './icePond';
+import { IcePond, pondFrozen } from './icePond';
 import { HOT_CHOC_PRICE, HOT_CHOC_TIME, HotChocStand, mugGeometry } from './hotChocolate';
 import { Snowman } from './snowman';
 import { SledHill } from './sledHill';
@@ -921,6 +922,8 @@ export class Game {
     applyNeon(v.car, this.profile.vehicleNeon[id] ?? '', v.isBike);
     applySpoiler(v.car, this.profile.vehicleSpoiler[id] ?? '', v.isBike);
     applyPlate(v.car, this.profile.plate, v.isBike);
+    if (!v.isBike) applyFrost(v.car.root); // icy windows on frozen mornings
+    if (pondFrozen(this.clock)) FROST.value = 1; // a car that stood out all night on a frozen morning
     // Sun glints on top of the car (found before the dents and the driver are added).
     this.glints?.dispose();
     this.glints = new Glints(glintSpots(v.car, v.isBike));
@@ -2876,6 +2879,13 @@ export class Game {
       if (this.sledHill && !this.player.extraGround) { const sh = this.sledHill; this.player.extraGround = (x, z) => sh.groundAt(x, z); }
       this.hotChocTimer = Math.max(0, this.hotChocTimer - dt);
       this.flowerTimer = Math.max(0, this.flowerTimer - dt);
+      // Frosty car windows on frozen mornings: they ice over while the car stands still and clear within
+      // about half a minute of driving (the heater); gone once the morning warms up.
+      if (this.vehicle) {
+        const moving = this.mode === 'driving' && Math.abs(this.vehicle.speed) > 1.5;
+        FROST.value = !this.icePond.frozen ? Math.max(0, FROST.value - dt / 20)
+          : moving ? Math.max(0, FROST.value - dt / 30) : Math.min(1, FROST.value + dt / 150);
+      }
       if (this.wildlife) this.wildlife.frozen = this.icePond.frozen;
       const pl = this.player;
       pl.iceBoost = this.hotChocTimer > 0;

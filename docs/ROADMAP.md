@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Frost on the car windows on cold mornings** (graphics): on frozen mornings your parked car's
-  windows start lightly frosted (a soft white pattern in the glass shader) and clear up within a minute of
-  driving; one uniform, no extra draw calls.
-
 - [ ] **Pick apples in the orchard** (feature): a few apple trees near the farm with red apples; walk up
   and tap "🍎 Appels plukken" to fill a basket (once a day), sell them at the supermarket like the
   vegetables. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Smaller textures for small props** (performance): measure the texture memory (renderer.info.memory,
   texture sizes) and shrink textures of small or far-away things (props, signs, wheels) that are larger than
   they appear on screen, so tablets load faster and use less memory. Nothing close may look blurrier.
+
+- [ ] **Breath on the windscreen in the rain** (graphics): when it rains and you stand still in the
+  dashboard view, the windscreen slowly mists up a little at the bottom edge and clears when you drive
+  (reuses the frost uniform with a grey tint); no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)
