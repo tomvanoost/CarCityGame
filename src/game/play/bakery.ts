@@ -11,6 +11,8 @@ export const BAKERY: { id: BakeryId; emoji: string; price: number }[] = [
   { id: 'cookie', emoji: '🍪', price: 3 }, // a little of both
 ];
 export const BAKERY_TIME = 60;
+/** Apples from the orchard you swap at the bakery for a warm apple pie (it makes you run faster, like a croissant). */
+export const APPLE_PIE_APPLES = 6;
 /** Money for bringing a basket of fresh bread from the bakery to the ice cream stand in the park. */
 export const BREAD_DELIVERY_REWARD = 12;
 
@@ -33,6 +35,21 @@ export function breadBasketGeometry(): THREE.BufferGeometry {
     paint(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.7, 1).translate(0.05, 0.1, -0.035), '#e0a95e'),
   ];
   return mergeGeometries(parts)!;
+}
+
+/** A small warm apple pie with a lattice top, to hold in your hand (about 14 cm across, standing up a bit). */
+export function applePieGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    paint(new THREE.CylinderGeometry(0.07, 0.06, 0.03, 16).translate(0, 0.015, 0), '#c98a3c'), // crust
+    paint(new THREE.CylinderGeometry(0.062, 0.062, 0.006, 16).translate(0, 0.031, 0), '#9c4a22'), // apple filling
+  ];
+  // Lattice: three strips each way.
+  for (const k of [-1, 0, 1]) {
+    const len = 0.12 * Math.sqrt(1 - (k * 0.035 / 0.062) ** 2);
+    parts.push(paint(new THREE.BoxGeometry(len, 0.006, 0.012).translate(0, 0.036, k * 0.035), '#e3a85a'));
+    parts.push(paint(new THREE.BoxGeometry(0.012, 0.006, len).translate(k * 0.035, 0.038, 0), '#e8b468'));
+  }
+  return mergeGeometries(parts)!.rotateX(0.8).translate(0, 0.05, 0);
 }
 
 /** The treat to hold in your hand (built standing up, about 10-15 cm). */

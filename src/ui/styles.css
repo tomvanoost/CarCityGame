@@ -188,6 +188,7 @@ button, input { font: inherit; color: inherit; }
   box-shadow: 0 6px 0 #d96a12, var(--shadow); cursor: pointer; transition: transform .1s, opacity .2s; }
 .action-btn.enter { background: #20b76b; box-shadow: 0 6px 0 #15924f, var(--shadow); animation: pulse 1.2s ease-in-out infinite; }
 .action-btn.disabled { opacity: .45; }
+.tile.disabled { opacity: .55; }
 .action-btn:active { transform: translateY(4px); }
 .action-btn kbd { font: 800 13px/1 ui-monospace, monospace; background: rgba(255,255,255,.25); padding: 4px 7px; border-radius: 6px; }
 .tablet .action-btn { right: 50%; transform: translateX(50%); bottom: auto; top: calc(max(6px, env(safe-area-inset-top)) + 84px); }

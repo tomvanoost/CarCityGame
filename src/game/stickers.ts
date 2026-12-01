@@ -12,7 +12,7 @@ export interface Sticker {
 }
 
 export type StickerId = 'firstDrive' | 'honk' | 'firstDelivery' | 'firstTaxi' | 'jobs10' | 'km10' | 'km50'
-  | 'newCar' | 'newClothes' | 'apartment' | 'saver' | 'carWash' | 'iceCream' | 'supermarket' | 'pet' | 'paintShop' | 'furniture' | 'pizza' | 'funFair' | 'missions' | 'coins10' | 'coins30' | 'hornShop' | 'race' | 'raceGold' | 'fish' | 'fishAll' | 'baker' | 'bus' | 'farmFriend' | 'balloon' | 'fireworks' | 'swim' | 'treasure' | 'sandboard' | 'clever' | 'boat' | 'kite' | 'gardener' | 'skater' | 'rainbow' | 'groomer' | 'birdWatcher' | 'picnic' | 'pilot' | 'teamHunt' | 'postman' | 'kiteChamp' | 'treehouse' | 'iceSkater' | 'snowman' | 'sledder' | 'birdFriend' | 'flowers' | 'reader' | 'bookCourier' | 'breadCourier' | 'postcard' | 'eggCourier' | 'windowBox' | 'waterer' | 'appleTree';
+  | 'newCar' | 'newClothes' | 'apartment' | 'saver' | 'carWash' | 'iceCream' | 'supermarket' | 'pet' | 'paintShop' | 'furniture' | 'pizza' | 'funFair' | 'missions' | 'coins10' | 'coins30' | 'hornShop' | 'race' | 'raceGold' | 'fish' | 'fishAll' | 'baker' | 'bus' | 'farmFriend' | 'balloon' | 'fireworks' | 'swim' | 'treasure' | 'sandboard' | 'clever' | 'boat' | 'kite' | 'gardener' | 'skater' | 'rainbow' | 'groomer' | 'birdWatcher' | 'picnic' | 'pilot' | 'teamHunt' | 'postman' | 'kiteChamp' | 'treehouse' | 'iceSkater' | 'snowman' | 'sledder' | 'birdFriend' | 'flowers' | 'reader' | 'bookCourier' | 'breadCourier' | 'postcard' | 'eggCourier' | 'windowBox' | 'waterer' | 'appleTree' | 'applePie';
 
 const jobs = (p: PlayerProfile) => p.deliveries + p.taxiRides;
 
@@ -75,6 +75,7 @@ export const STICKERS: Sticker[] = [
   { id: 'windowBox', emoji: '🌷' },
   { id: 'waterer', emoji: '💧' },
   { id: 'appleTree', emoji: '🍎' },
+  { id: 'applePie', emoji: '🥧' },
   { id: 'coins10', emoji: '🪙', check: (p) => (p.coins?.length ?? 0) >= 10 },
   { id: 'coins30', emoji: '👑', check: (p) => (p.coins?.length ?? 0) >= 30 },
   { id: 'furniture', emoji: '🛋️' },

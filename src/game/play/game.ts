@@ -40,7 +40,7 @@ import { EXTRA_PRICE, NEON_PRICE, PAINT_PRICE, PaintShopBuilding, SPOILER_PRICE 
 import { PizzeriaBuilding } from './pizzeria';
 import { BusShelters } from './busStops';
 import { BRUSH_PRICE, FEED_PRICE, PettingFarm, type FarmAnimalKind } from './pettingFarm';
-import { BAKERY, BAKERY_TIME, BakeryBuilding, bakeryGeometry, type BakeryId } from './bakery';
+import { APPLE_PIE_APPLES, BAKERY, BAKERY_TIME, BakeryBuilding, applePieGeometry, bakeryGeometry, type BakeryId } from './bakery';
 import { FunFair, RIDE_PRICE, type RideKind as FairRide } from './funFair';
 import { BALLOON_FRONT, BALLOON_PRICE, Balloon } from './balloon';
 import { BOAT_FRONT, BOAT_PRICE, Boat } from './boat';
@@ -1045,6 +1045,21 @@ export class Game {
     this.iceCreamTimer = BAKERY_TIME;
     sounds.coin();
     awardSticker('baker');
+    return true;
+  }
+
+  /** Bakery: swap 6 apples from your basket for a warm apple pie (run faster for a minute). */
+  bakeApplePie(): boolean {
+    const p = this.profile, have = p.basket.apple ?? 0;
+    if (have < APPLE_PIE_APPLES) return false;
+    const basket = { ...p.basket, apple: have - APPLE_PIE_APPLES };
+    setProfile({ ...p, basket });
+    void updateProfile({ basket });
+    if (this.player) this.player.speedBoost = BAKERY_TIME;
+    this.avatar?.holdItem(applePieGeometry().scale(1.6, 1.6, 1.6));
+    this.iceCreamTimer = BAKERY_TIME;
+    sounds.coin();
+    awardSticker('applePie');
     return true;
   }
 

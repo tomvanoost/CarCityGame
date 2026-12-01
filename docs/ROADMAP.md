@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Apple pie at the bakery** (feature): bring apples from the orchard to the bakery and swap 6 of them
-  for a warm apple pie to hold (it makes you run a bit faster, like the croissant), with a happy toast.
-  NL + EN, works with touch and controllers.
-
 - [ ] **Load far towns later** (performance): build the lake town, desert town and farm meshes in the
   background after the city is shown (like the pines), so the first start on a tablet is quicker; measure
   the time from "Spelen" to the first frame before / after.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Raindrops running down the side windows** (graphics): while it rains, a few drops slide down your
   car's side windows in the dashboard view (in the glass shader, sharing the frost/mist uniforms), faster
   while driving; no extra draw calls.
+
+- [ ] **Lemonade for the farm animals' helpers** (feature): on hot days a little lemonade stand by the
+  petting farm: buy a cold glass (€2) to hold for a while, with a happy "ahh!" toast and ice cubes that
+  clink; a 🍋 sticker. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

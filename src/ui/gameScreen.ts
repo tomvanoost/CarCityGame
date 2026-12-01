@@ -34,7 +34,7 @@ import { BigMap, Minimap, renderBaseMap, type MapPlaces } from './cityMap';
 import { TouchControls } from './touchControls';
 import { missionText } from './missions';
 import { HORNS } from '../game/horns';
-import { BAKERY } from '../game/play/bakery';
+import { APPLE_PIE_APPLES, BAKERY } from '../game/play/bakery';
 import { ANIMAL_EMOJI } from '../game/play/pettingFarm';
 import { REPAIR_PRICE } from '../game/vehicles/dents';
 import { MAX_BASKETS, PICNIC_PRICE } from '../game/play/picnic';
@@ -676,13 +676,23 @@ export const gameScreen: Screen = (root, nav) => {
   function openBakery() {
     touch.reset();
     const close = () => { panel.hidden = true; game.resume(); render(); };
+    // 🥧 Swap 6 apples from the orchard for a warm apple pie (greyed out until you have them).
+    const pieTile = () => {
+      const have = getProfile()?.basket.apple ?? 0, ok = have >= APPLE_PIE_APPLES;
+      const b = h('button', { class: `tile snack-tile${ok ? '' : ' disabled'}` },
+        h('span', { class: 'tile-emoji' }, '🥧'),
+        h('b', {}, `${t('bk_pie')} ${APPLE_PIE_APPLES} 🍎`),
+        h('small', {}, ok ? t('bk_pie_info') : t('bk_pie_need')));
+      b.addEventListener('click', () => { if (ok && game.bakeApplePie()) { close(); toast(t('pieBaked')); } else toast(t('bk_pie_need')); });
+      return b;
+    };
     fillPanel(h('div', { class: 'card place-card' },
       h('div', { class: 'place-head' },
         h('h2', {}, `🥐 ${t('bakery')}`),
         h('button', { class: 'icon-btn close-btn', 'aria-label': t('back'), onclick: close }, '✕'),
       ),
       h('h3', {}, t('pickTreat')),
-      h('div', { class: 'tiles' }, picnicTile(close), ...BAKERY.map((it) => {
+      h('div', { class: 'tiles' }, picnicTile(close), pieTile(), ...BAKERY.map((it) => {
         const b = h('button', { class: 'tile snack-tile' },
           h('span', { class: 'tile-emoji' }, it.emoji),
           h('b', {}, `${t(`bk_${it.id}` as TKey)} ${euro(it.price)}`),
