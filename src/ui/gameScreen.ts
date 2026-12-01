@@ -369,6 +369,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'binoculars' ? `🔭 ${t(c.looking ? 'binocNext' : 'binocLook')}`
         : c.kind === 'treehouse' ? (c.up ? `🪜 ${t('treehouseDown')}` : `🌳 ${t('treehouseClimb')}`)
         : c.kind === 'hotChoc' ? `☕ ${t('hotChoc')} ${euro(c.price)}`
+        : c.kind === 'lemonade' ? (c.open ? `🍋 ${t('lemonade')} ${euro(c.price)}` : `🍋 ${t('lemonadeShut')}`)
         : c.kind === 'buyFlowers' ? `💐 ${t('buyFlowers')} ${euro(c.price)}`
         : c.kind === 'giveFlowers' ? `💐 ${t('giveFlowers')}`
         : c.kind === 'buyFeeder' ? `🐦 ${t('buyFeeder')} ${euro(c.price)}`

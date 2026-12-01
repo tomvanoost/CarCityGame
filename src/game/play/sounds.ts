@@ -366,6 +366,18 @@ class Sounds {
     this.tone(ctx, 'sine', 2637, t + 0.08, 0.25, 0.03);
   }
 
+  /** Ice cubes clinking in a glass: a few short, high glassy tings. */
+  clink() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const f = 2600 + Math.random() * 900;
+      this.tone(ctx, 'sine', f, t + i * 0.11 + Math.random() * 0.03, 0.12, 0.05);
+      this.tone(ctx, 'sine', f * 1.5, t + i * 0.11, 0.06, 0.015);
+    }
+  }
+
   private noiseBuf: AudioBuffer | null = null;
 
   /** The ice cream truck's jingle (a little music-box tune); vol 0..1 by distance. */

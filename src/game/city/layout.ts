@@ -477,6 +477,9 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
     // The egg stand just outside the gate (see eggStand.ts).
     const ex = x1 + 2.6, ez = P.z + P.gate / 2 + 2.2;
     L.colliders.push({ x0: ex - 0.45, z0: ez - 0.75, x1: ex + 0.45, z1: ez + 0.75 });
+    // The lemonade stand on the other side of the gate (see lemonade.ts).
+    const lz = P.z - P.gate / 2 - 2.4;
+    L.colliders.push({ x0: ex - 0.4, z0: lz - 0.75, x1: ex + 0.4, z1: lz + 0.75 });
   }
   // The fishing jetty: cut a walkway out of the water, with railings along its sides.
   {

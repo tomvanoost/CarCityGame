@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lemonade for the farm animals' helpers** (feature): on hot days a little lemonade stand by the
-  petting farm: buy a cold glass (€2) to hold for a while, with a happy "ahh!" toast and ice cubes that
-  clink; a 🍋 sticker. NL + EN, works with touch and controllers.
-
 - [ ] **Fewer shadow casters far away** (performance): skip casting shadows for small far props (bales,
   rocks, fence posts) beyond the shadow camera's sharp range, measured with the draw-call counter before
   / after at the park, lake beach and desert; nothing may look worse up close.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Wet shine on the cars in the rain** (graphics): while it rains, traffic cars and your own car look
   a bit glossier (lower roughness on the paint through the shared WEATHER.wet uniform), drying slowly
   after the shower; no extra draw calls or programs.
+
+- [ ] **Feed the ducks with bread** (feature): take a bread roll from the bakery (ctxAlt, like the bread
+  basket) to the park pond and throw crumbs: the ducks paddle over and quack happily; a 🦆 sticker.
+  NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
