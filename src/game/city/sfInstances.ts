@@ -152,6 +152,43 @@ function atlasParts(parts: Part[]): Part[] {
   return rest;
 }
 
+const smaller = new WeakMap<THREE.Texture, THREE.Texture>();
+/** A copy of a texture at most `max` pixels wide / high (drawn on a canvas), or the texture itself. */
+function shrink(t: THREE.Texture, max: number): THREE.Texture {
+  const img = t.image as { width?: number; height?: number } | undefined;
+  if (!img?.width || !img.height || Math.max(img.width, img.height) <= max) return t;
+  let out = smaller.get(t);
+  if (!out) {
+    const k = max / Math.max(img.width, img.height), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d')!.drawImage(t.image as CanvasImageSource, 0, 0, c.width, c.height);
+    out = new THREE.CanvasTexture(c);
+    out.flipY = t.flipY;
+    out.colorSpace = t.colorSpace;
+    out.wrapS = t.wrapS; out.wrapT = t.wrapT;
+    out.channel = t.channel;
+    out.anisotropy = t.anisotropy;
+    smaller.set(t, out);
+  }
+  return out;
+}
+
+/**
+ * Trees, pines and bushes: their normal and roughness maps (fine surface detail you only see up close,
+ * in leaves that are mostly in motion and shade) at half size, 256 px instead of 512. The color
+ * textures stay as they are. ~1 MB less video memory per map.
+ */
+function lighterNatureMaps(parts: Part[]): Part[] {
+  for (const q of parts) {
+    const m = q.material as THREE.MeshStandardMaterial;
+    if (!m.isMeshStandardMaterial) continue;
+    if (m.normalMap) m.normalMap = shrink(m.normalMap, 256);
+    if (m.roughnessMap) m.roughnessMap = shrink(m.roughnessMap, 256);
+    if (m.metalnessMap) m.metalnessMap = shrink(m.metalnessMap, 256);
+  }
+  return parts;
+}
+
 /**
  * Draws all copies of the Sketchfab city models with instancing. Each model has a close-up
  * (textured, detailed) and a far version; every copy switches by distance, and copies that are
@@ -175,7 +212,7 @@ export class SfInstances {
   async add(model: string, placements: { p: Placement; y: number }[], nearDist: number, maxDist: number) {
     const info = SKETCHFAB_CITY[model];
     const [near, far] = await Promise.all([
-      loadParts(`/models/city-sf/${model}.glb`).then(atlasParts),
+      loadParts(`/models/city-sf/${model}.glb`).then((parts) => ['tree', 'pine', 'bush'].includes(info.category) ? lighterNatureMaps(parts) : atlasParts(parts)),
       info.lod ? loadParts(`/models/city-sf/${model}_lod.glb`) : Promise.resolve([] as Part[]),
     ]);
     const make = (parts: Part[], shadows: boolean) => parts.map(({ geometry, material }) => {
