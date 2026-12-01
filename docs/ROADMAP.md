@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Warm up shaders while loading** (performance): compile the remaining shader programs (towns,
-  desert, night lights) behind the loading screen with renderer.compile, so the first drive out of the city
-  doesn't stutter; measure the first-frame times before / after.
-
 - [ ] **Frost on the car windows on cold mornings** (graphics): on frozen mornings your parked car's
   windows start lightly frosted (a soft white pattern in the glass shader) and clear up within a minute of
   driving; one uniform, no extra draw calls.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Pick apples in the orchard** (feature): a few apple trees near the farm with red apples; walk up
   and tap "🍎 Appels plukken" to fill a basket (once a day), sell them at the supermarket like the
   vegetables. NL + EN, works with touch and controllers.
+
+- [ ] **Smaller textures for small props** (performance): measure the texture memory (renderer.info.memory,
+  texture sizes) and shrink textures of small or far-away things (props, signs, wheels) that are larger than
+  they appear on screen, so tablets load faster and use less memory. Nothing close may look blurrier.
 
 (Add new ideas here, in order, for the next runs.)

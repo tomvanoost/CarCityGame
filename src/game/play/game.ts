@@ -525,7 +525,7 @@ export class Game {
     this.events.onProgress(1);
     this.events.onReady();
     this.dailyBonus();
-    void city.loadLater(); // the far-away models (the pines in the hills), now that the city is shown
+    void city.loadLater().then(() => this.warmShaders()); // the far-away models (the pines in the hills), now that the city is shown; then their shaders
 
     // People and jobs load in the background after the city is visible.
     this.people = new Pedestrians(city.layout, this.world, this.peopleCount);
@@ -682,10 +682,31 @@ export class Game {
    * hidden now), so nothing stutters the first time it comes into view.
    */
   private async warmShaders() {
-    const hidden = this.farCull.filter((c) => !c.obj.visible);
-    hidden.forEach((c) => { c.obj.visible = true; });
-    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older browsers: compiled on first sight */ }
-    this.cullTimer = 0; // hide the far places again on the next frame
+    // Everything hidden right now (far places, night lights, mist, rain rings, the snowman...) is made
+    // visible for an instant: compileAsync collects the materials at once, so it can be hidden again
+    // before the next frame while the shaders compile in the background.
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    let done: Promise<unknown> = Promise.resolve();
+    try {
+      done = this.renderer.compileAsync(this.scene, this.camera);
+      // The shadow-map shaders are only made when shadows are drawn: draw them once, off screen, into a
+      // tiny picture set up like the screen (so it needs no extra programs either).
+      if (this.renderer.shadowMap.enabled) {
+        const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+        rt.texture.colorSpace = THREE.SRGBColorSpace;
+        (rt as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+        this.renderer.shadowMap.needsUpdate = true;
+        this.renderer.setRenderTarget(rt);
+        this.renderer.render(this.scene, this.camera);
+        this.renderer.setRenderTarget(null);
+        rt.dispose();
+      }
+    } catch { /* older browsers: compiled on first sight */ }
+    hidden.forEach((o) => { o.visible = false; });
+    this.renderer.shadowMap.needsUpdate = true;
+    this.cullTimer = 0;
+    try { await done; } catch { /* (as above) */ }
   }
 
   /** Pick a destination (from the big map), or null to stop navigating. */
