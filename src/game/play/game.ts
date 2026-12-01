@@ -1629,7 +1629,7 @@ export class Game {
   private mirrorTurn = 1;
   /** Each mirror's own little picture (drawn every other frame), and a quad that shows it on screen. */
   private mirrorRT: Record<string, THREE.WebGLRenderTarget> = {};
-  private mirrorBlit: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.MeshBasicMaterial } | null = null;
+  private mirrorBlit: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.ShaderMaterial } | null = null;
 
   private renderMirror(v: Vehicle, side: 1 | -1, fresh = true) {
     const r = this.renderer, canvas = r.domElement;
@@ -1642,19 +1642,29 @@ export class Game {
     let rt = this.mirrorRT[key];
     if (!rt || rt.width !== pw || rt.height !== ph) {
       rt?.dispose();
-      // Half floats: the picture is tone mapped when it is shown, like the main view (no clipped highlights).
       rt = this.mirrorRT[key] = new THREE.WebGLRenderTarget(pw, ph, { type: THREE.HalfFloatType, depthBuffer: true });
+      // Drawn exactly like the screen (tone mapped, sRGB out), so every material uses the same shader
+      // program in the mirrors as on screen. A normal render target gets linear output without tone
+      // mapping, which made three.js compile a second program for nearly every material (~30 extra).
+      // three.js renders "XR" targets with the screen's settings, taking the color space from the texture.
+      rt.texture.colorSpace = THREE.SRGBColorSpace;
+      (rt as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
       fresh = true; // a new (empty) picture: draw it now
     }
     if (fresh) this.drawMirror(v, side, rt, w / h);
     // Show the mirror's picture in its frame on screen.
     if (!this.mirrorBlit) {
-      const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
+      // The picture is already tone mapped and in sRGB: copy it as it is (no conversions).
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: null } }, depthTest: false, depthWrite: false, toneMapped: false,
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }',
+      });
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
       this.mirrorBlit = { scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
     }
-    this.mirrorBlit.mat.map = rt.texture;
+    this.mirrorBlit.mat.uniforms.map.value = rt.texture;
     r.setScissorTest(true);
     r.setScissor(left, cssH - top - h, w, h);
     r.setViewport(left, cssH - top - h, w, h);

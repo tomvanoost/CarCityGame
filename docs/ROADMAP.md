@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Fewer shader programs** (performance): count the compiled shader programs at the six measuring
-  spots (renderer.info.programs) and merge materials that differ only in a setting that doesn't need its
-  own program, so loading is faster and tablets stutter less when new things come into view.
-
 - [ ] **Puddle splashes when walking** (graphics): stepping into a puddle on the wet street throws up a
   few small droplets and a ring (reuses the splash points and the puddle positions), only while the
   puddles are there.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Watering can for your garden** (feature): at your vegetable garden a watering can stands ready;
   watering a growing crop makes it grow a bit faster (a sparkle of drops and a happy toast), once per crop.
   NL + EN, works with touch and controllers.
+
+- [ ] **Warm up shaders while loading** (performance): compile the remaining shader programs (towns,
+  desert, night lights) behind the loading screen with renderer.compile, so the first drive out of the city
+  doesn't stutter; measure the first-frame times before / after.
 
 (Add new ideas here, in order, for the next runs.)
