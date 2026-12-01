@@ -37,6 +37,8 @@ const HONK_RANGE = 22;
 
 /** Further away than this, a person is drawn with the light (simplified) body. */
 const LOD_DIST = 20;
+/** Further away than this, the very light body (a person is only a few dozen pixels tall there). */
+const FAR_DIST = 40;
 /** Drawn up to this distance (further away they're only a few pixels tall). */
 const DRAW_DIST = 75;
 
@@ -46,6 +48,8 @@ interface Person {
   /** The full and the light body (same vertices and skinning, fewer triangles). */
   near: THREE.BufferGeometry;
   far: THREE.BufferGeometry;
+  /** Beyond FAR_DIST: about a tenth of the triangles. */
+  veryFar: THREE.BufferGeometry;
   mixer: THREE.AnimationMixer;
   actions: Record<Anim, THREE.AnimationAction | undefined>;
   anim: Anim;
@@ -159,6 +163,7 @@ export class Pedestrians {
     mesh.computeBoundingSphere();
     mesh.boundingSphere!.radius *= 1.6;
     mesh.userData.far = this.lightBody(merged);
+    mesh.userData.veryFar = this.lightBody(merged, true);
     first.parent!.add(mesh);
     meshes.forEach((m) => m.removeFromParent());
     const box = new THREE.Box3().setFromObject(scene);
@@ -174,8 +179,12 @@ export class Pedestrians {
    * The light body for people further away: the same vertices (so the same skinning and colors) with
    * about a quarter of the triangles (meshoptimizer, keeping the outline and the color borders).
    */
-  private lightBody(full: THREE.BufferGeometry): THREE.BufferGeometry {
-    const g = lighter(full, 0.25);
+  private lightBody(full: THREE.BufferGeometry, veryLight = false): THREE.BufferGeometry {
+    // Very light (far away): may also collapse across the color borders (~700 instead of ~3 000 triangles).
+    // (A shallow copy for the very light one: same vertex buffers, but its own entry in the simplifier's cache.)
+    const src = veryLight ? new THREE.BufferGeometry() : full;
+    if (veryLight) { for (const [n, at] of Object.entries(full.attributes)) src.setAttribute(n, at); src.setIndex(full.getIndex()); }
+    const g = veryLight ? lighter(src, 0.1, 0.05, false, true) : lighter(full, 0.25);
     if (g !== full) this.geometries.push(g);
     return g;
   }
@@ -207,9 +216,9 @@ export class Pedestrians {
         mixer.update(this.rng.range(0, 2)); // desync
         let mesh!: THREE.SkinnedMesh;
         root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
-        let far: THREE.BufferGeometry = mesh.geometry;
-        tpl.scene.traverse((o) => { if (o.userData.far) far = o.userData.far; });
-        p = { root, mesh, near: mesh.geometry, far, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0 };
+        let far: THREE.BufferGeometry = mesh.geometry, veryFar: THREE.BufferGeometry = mesh.geometry;
+        tpl.scene.traverse((o) => { if (o.userData.far) far = o.userData.far; if (o.userData.veryFar) veryFar = o.userData.veryFar; });
+        p = { root, mesh, near: mesh.geometry, far, veryFar, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0 };
         this.group.add(root);
         this.people.push(p);
       }
@@ -430,7 +439,7 @@ export class Pedestrians {
         p.root.position.set(p.x, groundHeight(p.x, p.z), p.z);
         p.root.rotation.y = p.heading;
         p.mesh.castShadow = dist < 45;
-        p.mesh.geometry = dist > LOD_DIST ? p.far : p.near;
+        p.mesh.geometry = dist > FAR_DIST ? p.veryFar : dist > LOD_DIST ? p.far : p.near;
         // Off-screen (with a margin): not drawn by three.js anyway, so don't animate either.
         this.sphere.set(this.tmpV.set(p.x, groundHeight(p.x, p.z) + 0.9, p.z), 2.2);
         if (!camera || this.frustum.intersectsSphere(this.sphere)) { p.mixer.update(p.skipped + dt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + dt, 1);
