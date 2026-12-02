@@ -99,6 +99,7 @@ import { Splashes } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
 import { Mist } from '../world/mist';
 import { SunShafts } from '../world/sunShafts';
+import { GoldenDust } from '../world/goldenDust';
 import { HeatShimmer } from '../world/heatShimmer';
 import { CityLights } from '../world/cityLights';
 import { LakeLights } from '../world/lakeLights';
@@ -265,6 +266,7 @@ export class Game {
   /** Morning mist over the lake and the park pond. */
   private mist?: Mist;
   private sunShafts?: SunShafts;
+  private goldenDust = new GoldenDust();
   private heatShimmer?: HeatShimmer;
   private cityLights?: CityLights;
   private lakeLights?: LakeLights;
@@ -567,6 +569,7 @@ export class Game {
     this.scene.add(this.mist.mesh);
     this.sunShafts = new SunShafts(city.layout);
     this.scene.add(this.sunShafts.mesh);
+    this.scene.add(this.goldenDust.points);
     this.heatShimmer = new HeatShimmer();
     this.scene.add(this.heatShimmer.mesh);
     this.cityLights = new CityLights(city.layout);
@@ -1794,7 +1797,7 @@ export class Game {
     // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
     // Also small things you don't miss in a little mirror: grass blades, falling leaves, coins, the
     // turn lines on the road and the birds.
-    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group];
+    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group, this.goldenDust.points];
     const hide = [...v.mirrorHide, ...this.mirrorBlind(v, side, back.z), ...skip.filter((o): o is THREE.Object3D => !!o)], was = hide.map((m) => m.visible);
     for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
@@ -2983,6 +2986,7 @@ export class Game {
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position, this.icePond?.frozen);
     this.sunShafts?.update(dt, this.clock, this.camera.position, this.weather?.amount ?? 0);
+    this.goldenDust.update(dt, this.clock, this.weather?.amount ?? 0, NIGHT.value, this.renderer.getPixelRatio());
     this.heatShimmer?.update(dt, this.clock, this.camera, this.weather?.amount ?? 0);
     this.cityLights?.update(dt, this.renderer.getPixelRatio());
     this.lakeLights?.update(dt, this.camera.position);
@@ -3191,6 +3195,7 @@ export class Game {
     this.leaves?.dispose();
     this.mist?.dispose();
     this.sunShafts?.dispose();
+    this.goldenDust.dispose();
     this.heatShimmer?.dispose();
     this.cityLights?.dispose();
     this.lakeLights?.dispose();

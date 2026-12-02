@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Golden hour dust in the air** (graphics): at sunrise and sunset, a few slow drifting sparkles of
-  dust in the low sunlight around you (one small Points object near the camera, hidden the rest of the
-  day and in the rain), no extra draw calls when hidden.
-
 - [ ] **Hopscotch in the park** (feature): a chalk hopscotch on the park path; walk onto it and press
   "🦘 Hinkelen" to hop the squares one by one (a little jump on each), with a cheer at the end and a
   🦘 sticker. One flat decal mesh. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Skip animating hidden people sooner** (performance): people behind you or hidden by buildings
   still play their walk animation every frame when on screen; measure the mixer time with 22 people and
   update the far ones (beyond 40 m) at half rate, without visible stutter.
+
+- [ ] **Fireflies on summer evenings** (graphics): after sunset in the park and by the lake, a few soft
+  green-yellow fireflies blink slowly over the grass (one small Points object near the camera, hidden
+  by day, in the rain and on frozen mornings), no extra draw calls when hidden.
 
 (Add new ideas here, in order, for the next runs.)
