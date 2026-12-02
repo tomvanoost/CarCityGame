@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Little goal for the ball** (feature): a small football goal on the park lawn; kick the ball in
-  and a happy "GOAL!" toast with confetti-free cheering sound; a 🥅 sticker for the first goal. One small
-  merged mesh. NL + EN, works with touch and controllers.
-
 - [ ] **Bikes' shadow keeps up too** (graphics): bikes still cast into the shadow map (thin shapes), so
   their shadow trails up to 3 m like the cars' did; give them the same projected shadow (a thin rounded
   shape for the bike and rider) and compare close-ups.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Owl hoots in the park at night** (feature/graphics): a little owl sits on a park tree at night,
   turns its head, blinks and hoots softly now and then; find it with the binoculars for a 🦉 sticker.
   One small mesh, hidden by day. NL + EN, works with touch and controllers.
+
+- [ ] **Lighter grass far away** (performance): measure the grass blades' draw cost (vertices, draws) at
+  the park and the lake beach and thin them out with distance (fewer blades beyond ~25 m, faded in, no
+  visible popping); compare screenshots and the frame cost with the 4× CPU throttle.
 
 (Add new ideas here, in order, for the next runs.)

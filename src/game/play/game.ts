@@ -230,7 +230,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -621,7 +621,7 @@ export class Game {
     this.lemonade = new LemonadeStand();
     this.hopscotch = new Hopscotch(city.layout);
     this.ball = new Ball(city.layout);
-    this.scene.add(this.ball.mesh);
+    this.scene.add(this.ball.mesh, this.ball.goalMesh);
     this.scene.add(this.hopscotch.mesh);
     this.chalk = new ChalkArt(this.hopscotch);
     this.scene.add(this.chalk.group);
@@ -3140,9 +3140,15 @@ export class Game {
       this.chalk?.update(dt);
       if (this.ball && this.city && Math.hypot(this.focus.x - this.ball.mesh.position.x, this.focus.z - this.ball.mesh.position.z) < 150) {
         const pl = this.player, onFoot = this.mode === 'walking' && !this.ride && pl && !pl.swimming;
-        if (this.ball.update(dt, this.world, onFoot ? pl : null)) {
+        const hit = this.ball.update(dt, this.world, onFoot ? pl : null);
+        if (hit === 'kick') {
           sounds.bump(0.35);
           if (++this.ballKicks === BALL_STICKER_KICKS) { this.events.onMessage('ballChamp'); awardSticker('ballKicker'); }
+        } else if (hit === 'goal') {
+          // GOAL! A happy jingle of coins and a toast.
+          sounds.coin(); setTimeout(() => sounds.coin(), 150); setTimeout(() => sounds.coin(), 300);
+          this.events.onMessage('goalScored');
+          awardSticker('goal');
         }
       }
       if (flew !== null) this.planeLanded(flew);

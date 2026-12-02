@@ -77,7 +77,7 @@ export interface CityLayout {
   nature: Placement[];
   props: Placement[];
   colliders: Collider[];
-  park: { rect: Rect; pond: { x: number; z: number; r: number }; fountain: { x: number; z: number } };
+  park: { rect: Rect; pond: { x: number; z: number; r: number }; fountain: { x: number; z: number }; goal: { x: number; z: number } };
   gas: { rect: Rect; canopy: Rect; pumps: { x: number; z: number }[]; shop: Placement; /** Drive-through car wash (inside, along X). */ wash: Rect };
   /** Desert decorations (cacti and rocks), outside the city. */
   desert: { cacti: { x: number; z: number; s: number; rot: number }[]; rocks: { x: number; z: number; s: number; rot: number }[] };
@@ -305,7 +305,15 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
         const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
         const pond = { x: cx + 28, z: cz - 24, r: 22 };
         const fountain = { x: cx - 20, z: cz + 18 };
-        L.park = { rect: r, pond, fountain };
+        // A little football goal on the lawn east of the fountain (opening towards -z, where the park ball
+        // lies; the net behind it, towards +z).
+        const goal = { x: fountain.x + 16, z: fountain.z + 24 };
+        L.park = { rect: r, pond, fountain, goal };
+        L.colliders.push(
+          { x0: goal.x - 1.6, z0: goal.z + 1.1, x1: goal.x + 1.6, z1: goal.z + 1.25 }, // the back of the net
+          { x0: goal.x - 1.62, z0: goal.z - 0.08, x1: goal.x - 1.45, z1: goal.z + 1.25 }, // left post + side net
+          { x0: goal.x + 1.45, z0: goal.z - 0.08, x1: goal.x + 1.62, z1: goal.z + 1.25 }, // right post + side net
+        );
         L.colliders.push({ x0: pond.x - pond.r, z0: pond.z - pond.r, x1: pond.x + pond.r, z1: pond.z + pond.r });
         L.colliders.push({ x0: fountain.x - 4, z0: fountain.z - 4, x1: fountain.x + 4, z1: fountain.z + 4 });
         // Cross paths + a ring path.
@@ -326,6 +334,12 @@ export function generateCity(sizes: Sizes, seed = 2025): CityLayout {
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2;
           addTree(pond.x + Math.cos(a) * (pond.r + 4), pond.z + Math.sin(a) * (pond.r + 4), undefined, 1.1);
+        }
+        // Room for the goal and the ball's lawn (removed afterwards, so the random city stays the same).
+        {
+          const clear = (x: number, z: number) => Math.abs(x - goal.x) < 6 && z > goal.z - 16 && z < goal.z + 4;
+          L.nature = L.nature.filter((n) => !clear(n.x, n.z));
+          L.colliders = L.colliders.filter((c) => !(c.knock && clear((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)));
         }
         break;
       }

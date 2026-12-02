@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CityLayout } from '../city/layout';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { groundHeight, type CollisionWorld } from './collision';
 
 /** The ball's radius (m): big and soft, easy to see and to kick. */
@@ -15,6 +16,9 @@ export const BALL_STICKER_KICKS = 10;
  */
 export class Ball {
   readonly mesh: THREE.Mesh;
+  /** The little goal (posts, crossbar and a net of thin white bars): one merged mesh. */
+  readonly goalMesh: THREE.Mesh;
+  private goal: { x: number; z: number };
   private vx = 0;
   private vz = 0;
   private x: number;
@@ -27,9 +31,10 @@ export class Ball {
   private cool = 0;
 
   constructor(layout: CityLayout) {
-    const f = layout.park.fountain;
     this.rect = layout.park.rect;
-    this.home = { x: f.x + 10, z: f.z - 9 };
+    this.goal = layout.park.goal;
+    // The ball lies on the lawn 12 m in front of the goal.
+    this.home = { x: this.goal.x, z: this.goal.z - 12 };
     this.x = this.home.x; this.z = this.home.z;
     // A beach-ball look: colored segments around the poles with white caps.
     const geo = new THREE.SphereGeometry(R, 24, 16).toNonIndexed();
@@ -46,6 +51,36 @@ export class Ball {
     this.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
     this.mesh.castShadow = true;
     this.place();
+    this.goalMesh = Ball.goalModel(this.goal);
+  }
+
+  /** Posts, crossbar and a white net of thin bars; opening towards -z, the net reaching back to +z. */
+  private static goalModel(g: { x: number; z: number }): THREE.Mesh {
+    const W = 3.0, H = 1.6, D = 1.2, parts: THREE.BufferGeometry[] = [];
+    const bar = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => parts.push(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z));
+    // Posts and crossbar (thick), back frame (thin).
+    for (const sx of [-1, 1]) { bar(sx * W / 2, H / 2, 0, 0.1, H, 0.1); bar(sx * W / 2, H * 0.35, D, 0.05, H * 0.7, 0.05); bar(sx * W / 2, H * 0.03, D / 2, 0.05, 0.05, D); }
+    bar(0, H, 0, W + 0.1, 0.1, 0.1);
+    // The net: a grid of thin bars on the back, the sides and the roof (sloping down to the back).
+    const t = 0.018;
+    for (let i = 0; i <= 10; i++) { const x = -W / 2 + (i / 10) * W; bar(x, H * 0.35, D, t, H * 0.7, t); }
+    for (let j = 0; j <= 5; j++) { const y = (j / 5) * H * 0.7; bar(0, y, D, W, t, t); }
+    for (const sx of [-1, 1]) for (let k = 0; k <= 4; k++) {
+      const z = (k / 4) * D, top = H - (H * 0.3) * (k / 4);
+      bar(sx * W / 2, top / 2, z, t, top, t);
+    }
+    for (let k = 0; k <= 10; k++) {
+      // Roof strands from the crossbar back to the top of the back frame.
+      const x = -W / 2 + (k / 10) * W, len = Math.hypot(D, H * 0.3);
+      parts.push(new THREE.BoxGeometry(t, t, len).rotateX(Math.atan2(H * 0.3, D)).translate(x, H - H * 0.15, D / 2));
+    }
+    for (const p of parts) p.deleteAttribute('uv');
+    const geo = mergeGeometries(parts)!;
+    parts.forEach((p) => p.dispose());
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f4f6f8', roughness: 0.6 }));
+    m.position.set(g.x, groundHeight(g.x, g.z), g.z);
+    m.castShadow = true;
+    return m;
   }
 
   private place() { this.mesh.position.set(this.x, groundHeight(this.x, this.z) + R, this.z); }
@@ -54,8 +89,9 @@ export class Ball {
    * Every frame: the player (where, how fast and which way they walk) when on foot, else null. Returns
    * true when the ball was kicked this frame.
    */
-  update(dt: number, world: CollisionWorld, player: { x: number; z: number; speed: number; heading: number } | null): boolean {
+  update(dt: number, world: CollisionWorld, player: { x: number; z: number; speed: number; heading: number } | null): 'kick' | 'goal' | null {
     let kicked = false;
+    const prevZ = this.z;
     this.cool = Math.max(0, this.cool - dt);
     if (player && this.cool <= 0) {
       const dx = this.x - player.x, dz = this.z - player.z, d = Math.hypot(dx, dz);
@@ -72,7 +108,7 @@ export class Ball {
       }
     }
     const v = Math.hypot(this.vx, this.vz);
-    if (v < 0.02 && !kicked) return false;
+    if (v < 0.02 && !kicked) return null;
     // Rolling on grass: slows down steadily.
     const slow = Math.exp(-dt * 0.9);
     this.vx *= slow; this.vz *= slow;
@@ -98,12 +134,17 @@ export class Ball {
       this.mesh.quaternion.premultiply(this.q.setFromAxisAngle(this.axis, step / R));
     }
     this.place();
-    return kicked;
+    // Goal: the ball crossed the goal line between the posts (going in, towards the net).
+    const g = this.goal;
+    if (prevZ < g.z && this.z >= g.z && Math.abs(this.x - g.x) < 1.4) { this.vx *= 0.4; this.vz *= 0.3; return 'goal'; }
+    return kicked ? 'kick' : null;
   }
 
   dispose() {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-    this.mesh.removeFromParent();
+    for (const m of [this.mesh, this.goalMesh]) {
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+      m.removeFromParent();
+    }
   }
 }
