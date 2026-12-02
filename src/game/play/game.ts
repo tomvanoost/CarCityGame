@@ -232,7 +232,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored' | 'owlSeen', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored' | 'owlSeen' | 'rainbowKite', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -652,6 +652,7 @@ export class Game {
     this.skate = new SkatePark(city.layout);
     this.scene.add(this.skate.group);
     this.kite = new Kite();
+    if (this.profile.rainbowKite) this.kite.setRainbow(true);
     this.scene.add(this.kite.group);
     this.garden = new Garden(city.layout);
     this.scene.add(this.garden.group);
@@ -3026,10 +3027,16 @@ export class Game {
       if (contest && !this.kiteContest) this.events.onMessage('kiteContestStart');
       this.kiteContest = contest;
       if (contest && this.kite.upSeconds >= KITE_CONTEST_TIME) {
-        const p = this.profile, money = p.money + KITE_CONTEST_PRIZE;
-        setProfile({ ...p, money, kiteDay: today() });
-        void updateProfile({ money, kiteDay: today() });
+        const p = this.profile, money = p.money + KITE_CONTEST_PRIZE, kiteWins = (p.kiteWins ?? 0) + 1;
+        // The third win: the kite shop gives you a rainbow kite (it flies from now on).
+        const rainbowKite = p.rainbowKite || kiteWins >= 3;
+        setProfile({ ...p, money, kiteDay: today(), kiteWins, rainbowKite });
+        void updateProfile({ money, kiteDay: today(), kiteWins, rainbowKite });
         this.events.onMoney(KITE_CONTEST_PRIZE, 'kite');
+        if (rainbowKite && !p.rainbowKite) {
+          this.kite.setRainbow(true);
+          setTimeout(() => this.events.onMessage('rainbowKite'), 2600); // after the prize toast
+        }
         this.events.onMessage('kiteWon');
         sounds.coin();
         awardSticker('kiteChamp');

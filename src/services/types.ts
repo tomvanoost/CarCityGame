@@ -84,6 +84,9 @@ export interface PlayerProfile {
   quizDay: string;
   /** The day you won the kite contest (YYYY-MM-DD style key from library.today()). */
   kiteDay: string;
+  /** Kite contests won, and the rainbow kite (a gift for the third win). */
+  kiteWins?: number;
+  rainbowKite?: boolean;
   /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
   applesDay?: string;
   /** Today's chalk picture by the hopscotch (day, and which of the four). */

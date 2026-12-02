@@ -43,6 +43,21 @@ function kiteGeometry() {
   return mergeGeometries(parts)!;
 }
 
+/** The rainbow kite (won in the kite contest): the same diamond, colors flowing from red at the top to purple at the tail. */
+function rainbowGeometry() {
+  const g = kiteGeometry();
+  const pos = g.getAttribute('position'), col = g.getAttribute('color');
+  const stops = ['#e5484d', '#ff8a2b', '#ffd400', '#16b862', '#1f8fe0', '#8e5bd9'].map((c) => new THREE.Color(c));
+  const c = new THREE.Color();
+  // The 4 panels are the first 12 vertices (the spars and the tail bows keep their colors).
+  for (let i = 0; i < 12; i++) {
+    const t = THREE.MathUtils.clamp((0.75 - pos.getY(i)) / 1.8, 0, 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t));
+    c.copy(stops[k]).lerp(stops[k + 1], t - k);
+    col.setXYZ(i, c.r, c.g, c.b);
+  }
+  return g;
+}
+
 /**
  * Your kite: when you have one and walk on the beach it flies on a string, downwind (over the land,
  * the wind comes from the lake). Walking keeps it up, running makes it climb; standing still lets it sink.
@@ -56,6 +71,7 @@ export class Kite {
   private time = 0;
   /** Seconds it has been up in one go. */
   upTime = 0;
+  private rainbow = false;
 
   constructor() {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
@@ -72,6 +88,15 @@ export class Kite {
     show.rotation.set(-0.25, Math.PI / 2, 0);
     show.scale.setScalar(0.8);
     this.group.add(this.kite, this.line, show);
+  }
+
+  /** Fly the rainbow kite (won in the contest) instead of the normal one. */
+  setRainbow(on: boolean) {
+    if (on === this.rainbow) return;
+    this.rainbow = on;
+    const old = this.kite.geometry;
+    this.kite.geometry = on ? rainbowGeometry() : kiteGeometry();
+    if (old !== (this.group.children[2] as THREE.Mesh).geometry) old.dispose();
   }
 
   /**
