@@ -12,6 +12,7 @@ import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
 import { updateWetShine } from '../vehicles/wetPaint';
 import { Wipers } from '../vehicles/wipers';
+import { CarShadow } from '../vehicles/carShadow';
 import { CAR_INV, DROPS, DROP_SLANT, DROP_TIME, FROST, GLARE, GLARE_SUN, MIST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
@@ -310,6 +311,10 @@ export class Game {
   private ball?: Ball;
   /** Kicks of the park ball this session (the ⚽ sticker at 10). */
   private ballKicks = 0;
+  /** Your car's own shadow, drawn every frame (see carShadow.ts). */
+  private carShadow?: CarShadow;
+  /** The avatar casts no shadow while sitting in a car (the car's shadow covers it). */
+  private avatarShadowOff = false;
   /** Hopping the hopscotch right now (seconds since the start). */
   private hopping: { t: number } | null = null;
   private orchard?: Orchard;
@@ -961,6 +966,15 @@ export class Game {
     this.glints = new Glints(glintSpots(v.car, v.isBike));
     v.car.root.add(this.glints.points);
     for (const d of this.profile.vehicleDents[id] ?? []) addDentMesh(v.car.root, d);
+    // Cars: their shadow comes from a simple shape drawn every frame (it never lags behind as you
+    // drive); they're left out of the sun's shadow map. Bikes keep their real shadow (thin shapes).
+    this.carShadow?.dispose();
+    this.carShadow = undefined;
+    if (!v.isBike) {
+      v.car.root.traverse((o) => { o.castShadow = false; });
+      this.carShadow = new CarShadow({ width: v.width, length: v.length, height: SKETCHFAB_VEHICLES[v.spec.id]?.height ?? 1.45 }, SKY.sunDir);
+      v.root.add(this.carShadow.mesh);
+    }
     const wasSeated = this.mode === 'driving' && this.avatar?.root.parent === this.vehicle?.car.root;
     if (wasSeated) this.scene.add(this.avatar!.root);
     this.setSiren(false);
@@ -3062,6 +3076,13 @@ export class Game {
         // driving (the fan) clears them in a few seconds.
         const wet = (this.weather?.amount ?? 0) > 0.2 && this.mode === 'driving';
         MIST.value = wet && !moving ? Math.min(1, MIST.value + dt / 40) : Math.max(0, MIST.value - dt / 6);
+        // Your car's own shadow (and none from the avatar sitting in it).
+        this.carShadow?.update(this.vehicle.root.position.y, this.sun.light.castShadow ? Math.min(1, this.sun.light.intensity / 2.1) : 0);
+        const seated = this.mode === 'driving' && !!this.carShadow;
+        if (seated !== this.avatarShadowOff && this.avatar) {
+          this.avatarShadowOff = seated;
+          this.avatar.root.traverse((o) => { o.castShadow = !seated && !o.userData.glass; });
+        }
         // Raindrops running down the side windows: more as it rains harder, drying up slowly after; while
         // driving they run faster and the wind blows them backwards.
         const rain = this.weather?.amount ?? 0, sp = Math.abs(this.vehicle.speed);
@@ -3267,6 +3288,7 @@ export class Game {
     this.hopscotch?.dispose();
     this.chalk?.dispose();
     this.ball?.dispose();
+    this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
     this.footprints?.dispose();

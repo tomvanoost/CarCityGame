@@ -23,17 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Your car's shadow keeps up** (graphics/performance): the shadow map is only redrawn every 3 m you
-  move, so your own car's shadow (and walking people's) is left behind by up to 3 m between redraws (seen in
-  close-ups on the A2). Fix it cheaply, e.g. your car casts into the shadow map from a shadow-only copy
-  that is drawn every frame into a small separate map, or redraw the map every frame only while your car
-  moves slowly; compare close-ups and the frame cost before / after.
-
 - [ ] **Moon path on the lake** (graphics): at night a soft silvery moonlight streak on the lake towards
   the moon (in the water shader, from the night sun direction), gone in the rain; no extra draw calls.
 
 - [ ] **Little goal for the ball** (feature): a small football goal on the park lawn; kick the ball in
   and a happy "GOAL!" toast with confetti-free cheering sound; a 🥅 sticker for the first goal. One small
   merged mesh. NL + EN, works with touch and controllers.
+
+- [ ] **Bikes' shadow keeps up too** (graphics): bikes still cast into the shadow map (thin shapes), so
+  their shadow trails up to 3 m like the cars' did; give them the same projected shadow (a thin rounded
+  shape for the bike and rider) and compare close-ups.
 
 (Add new ideas here, in order, for the next runs.)
