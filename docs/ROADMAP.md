@@ -23,9 +23,10 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Measure a tablet-like frame** (performance): with the browser's CPU throttling (4×) in the smoke
-  browser, record where the frame time goes (update vs. render, top 5 systems in game.ts update) at the
-  spawn, park and lake; write the numbers in PROGRESS.md and pick the biggest one as the next step.
+- [ ] **Wing mirrors on alternate frames** (performance): the profile showed rendering is almost all of the
+  frame; in the dashboard view the two wing mirrors each redraw the scene every frame. Draw the left mirror
+  on even frames and the right one on odd frames (each still ~30 fps, looks the same); measure render ms
+  and draw calls before / after with the 4× CPU throttle.
 
 - [ ] **Stars reflected in the lake** (graphics): on clear nights the lake shows a few faint twinkling
   star glints (in the existing water shader, only at night, gone in the rain), no extra draw calls.
