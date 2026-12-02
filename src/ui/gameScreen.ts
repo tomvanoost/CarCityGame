@@ -363,6 +363,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'deliverEggs' ? `🥚 ${t('deliverEggs')} +${euro(EGG_DELIVERY_REWARD)}`
         : c.kind === 'feedDucks' ? `🦆 ${t('feedDucks')}`
         : c.kind === 'hopscotch' ? `🦘 ${t('hopscotch')}`
+        : c.kind === 'chalk' ? `🖍️ ${t('chalkDraw')}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
         : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`

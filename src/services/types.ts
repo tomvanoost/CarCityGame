@@ -86,6 +86,8 @@ export interface PlayerProfile {
   kiteDay: string;
   /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
   applesDay?: string;
+  /** Today's chalk picture by the hopscotch (day, and which of the four). */
+  chalk?: { day: string; pic: number } | null;
   quizRight: number[];
   /** Dents per vehicle (from bumping into cars); the garage repairs them. */
   vehicleDents: Record<string, import('../game/vehicles/dents').Dent[]>;

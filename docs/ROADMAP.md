@@ -23,15 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Chalk drawing on the playground** (feature): next to the hopscotch, a pot of chalk: press
-  "🖍️ Tekenen" to draw a big colorful chalk picture (sun, flower, house, car) on the path that stays
-  for the day (saved in the profile); a 🖍️ sticker. One extra decal. NL + EN, touch and controllers.
-
 - [ ] **Measure a tablet-like frame** (performance): with the browser's CPU throttling (4×) in the smoke
   browser, record where the frame time goes (update vs. render, top 5 systems in game.ts update) at the
   spawn, park and lake; write the numbers in PROGRESS.md and pick the biggest one as the next step.
 
 - [ ] **Stars reflected in the lake** (graphics): on clear nights the lake shows a few faint twinkling
   star glints (in the existing water shader, only at night, gone in the rain), no extra draw calls.
+
+- [ ] **Kick a ball in the park** (feature): a big soft ball on the park lawn that rolls away when you
+  walk into it (simple rolling with friction, bounces off trees and the fountain, no people are hit);
+  a ⚽ sticker after 10 kicks. One small mesh. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
