@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **People's shadows from a light copy** (performance): the walking people are skinned meshes, and
-  each one is skinned again in the shadow pass; measure their shadow cost (park, downtown) and, if it
-  matters, cast their shadows from a simple shadow-only capsule per person that follows them.
-
 - [ ] **Golden hour dust in the air** (graphics): at sunrise and sunset, a few slow drifting sparkles of
   dust in the low sunlight around you (one small Points object near the camera, hidden the rest of the
   day and in the rain), no extra draw calls when hidden.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Hopscotch in the park** (feature): a chalk hopscotch on the park path; walk onto it and press
   "🦘 Hinkelen" to hop the squares one by one (a little jump on each), with a cheer at the end and a
   🦘 sticker. One flat decal mesh. NL + EN, works with touch and controllers.
+
+- [ ] **Skip animating hidden people sooner** (performance): people behind you or hidden by buildings
+  still play their walk animation every frame when on screen; measure the mixer time with 22 people and
+  update the far ones (beyond 40 m) at half rate, without visible stutter.
 
 (Add new ideas here, in order, for the next runs.)

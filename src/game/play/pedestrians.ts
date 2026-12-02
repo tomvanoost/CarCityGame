@@ -9,6 +9,7 @@ import type { CityLayout } from '../city/layout';
 import { Rng } from '../city/rng';
 import { groundHeight, type CollisionWorld } from './collision';
 import type { Vehicle } from './vehicle';
+import { SHADOW_ONLY_LAYER } from '../../engine/nearShadows';
 
 /**
  * People walking around the city.
@@ -41,6 +42,8 @@ const LOD_DIST = 20;
 const FAR_DIST = 40;
 /** Drawn up to this distance (further away they're only a few pixels tall). */
 const DRAW_DIST = 75;
+/** Closer than this a person casts their real (walking) shadow; further, up to 45 m, a plain capsule does. */
+const REAL_SHADOW = 18;
 
 interface Person {
   root: THREE.Object3D;
@@ -88,6 +91,26 @@ function ringCorners(slab: { x0: number; z0: number; x1: number; z1: number }) {
 
 export class Pedestrians {
   readonly group = new THREE.Group();
+  /**
+   * Shadows of the people a bit further away (18–45 m) come from plain capsules, all in one shadow-only
+   * instanced mesh: there a person's shadow is only a few shadow-map pixels, so it looks the same, and
+   * their animated bodies aren't skinned a second time in the shadow pass (each was its own draw call).
+   * Closer people keep their real, walking shadow.
+   */
+  private shadowCaps = (() => {
+    const m = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 1.3, 2, 8).translate(0, 0.85, 0), new THREE.MeshBasicMaterial(), 32);
+    m.count = 0;
+    m.castShadow = true;
+    m.receiveShadow = false;
+    m.frustumCulled = false;
+    m.layers.set(SHADOW_ONLY_LAYER);
+    return m;
+  })();
+  private capM = new THREE.Matrix4();
+  private capQ = new THREE.Quaternion();
+  private capS = new THREE.Vector3();
+  private capP = new THREE.Vector3();
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
   private templates: Template[] = [];
   private people: Person[] = [];
   private rings: { x: number; z: number }[][];
@@ -103,6 +126,7 @@ export class Pedestrians {
   private disposed = false;
 
   constructor(layout: CityLayout, private world: CollisionWorld, private count: number) {
+    this.group.add(this.shadowCaps);
     this.rings = layout.blocks.map((b) => ringCorners(b.slab));
     this.rings.forEach((r, block) => r.forEach((c, corner) => this.cornerIndex.set(this.key(c.x, c.z), { block, corner })));
   }
@@ -352,6 +376,7 @@ export class Pedestrians {
     // Keep the right number of people around the player (at most 2 new ones per frame: no stutter at the start).
     for (let n = 0; n < 2 && this.people.length < this.count; n++) if (!this.spawn(null, fx, fz)) break;
 
+    let caps = 0;
     for (const p of this.people) {
       const dist = Math.hypot(p.x - fx, p.z - fz);
       if (dist > 140 || !p.active) { this.spawn(p, fx, fz); continue; }
@@ -438,12 +463,21 @@ export class Pedestrians {
       if (visible) {
         p.root.position.set(p.x, groundHeight(p.x, p.z), p.z);
         p.root.rotation.y = p.heading;
-        p.mesh.castShadow = dist < 45;
+        p.mesh.castShadow = dist < REAL_SHADOW;
+        if (dist >= REAL_SHADOW && dist < 45 && caps < this.shadowCaps.instanceMatrix.count) {
+          const sc = p.root.scale.x;
+          this.capM.compose(this.capP.set(p.x, p.root.position.y, p.z), this.capQ.setFromAxisAngle(Pedestrians.UP, p.heading), this.capS.set(sc, sc, sc));
+          this.shadowCaps.setMatrixAt(caps++, this.capM);
+        }
         p.mesh.geometry = dist > FAR_DIST ? p.veryFar : dist > LOD_DIST ? p.far : p.near;
         // Off-screen (with a margin): not drawn by three.js anyway, so don't animate either.
         this.sphere.set(this.tmpV.set(p.x, groundHeight(p.x, p.z) + 0.9, p.z), 2.2);
         if (!camera || this.frustum.intersectsSphere(this.sphere)) { p.mixer.update(p.skipped + dt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + dt, 1);
-      }
+      } else p.mesh.castShadow = false;
+    }
+    if (caps || this.shadowCaps.count) {
+      this.shadowCaps.count = caps;
+      this.shadowCaps.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -452,6 +486,8 @@ export class Pedestrians {
     for (const p of this.people) p.mixer.stopAllAction();
     this.geometries.forEach((g) => g.dispose());
     this.material.dispose();
+    this.shadowCaps.geometry.dispose();
+    (this.shadowCaps.material as THREE.Material).dispose();
     this.group.removeFromParent();
   }
 }
