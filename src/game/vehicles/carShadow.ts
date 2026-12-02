@@ -6,10 +6,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * every 3 m you move (cheap on tablets), which left your car's shadow up to 3 m behind it; so your car
  * doesn't cast into that map any more, and instead a simple car shape (body, cabin, four wheels) is
  * flattened onto the ground along the sun's direction in the vertex shader. A depth test darkens each
- * pixel only once (the parts overlap). One draw call (fewer than the car's parts in the shadow map).
+ * pixel only once (the parts overlap); two slightly bigger, fainter copies give it a soft edge. One draw
+ * call (three instances; fewer than the car's parts in the shadow map).
  */
 export class CarShadow {
-  readonly mesh: THREE.Mesh;
+  readonly mesh: THREE.InstancedMesh;
   private mat: THREE.ShaderMaterial;
 
   /** dims: the car's width, length, height (m); sunDir: the shared sun direction (towards the sun). */
@@ -46,20 +47,32 @@ export class CarShadow {
       vertexShader: `
         uniform vec3 uSun;
         uniform float uGround;
+        attribute float aGrow, aAlpha;
+        varying float vAlpha;
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0);
           // Along the sun's rays down to the ground (a low sun: long, but not endless).
           vec3 s = normalize(uSun);
           float t = (w.y - uGround) / max(s.y, 0.18);
           w.xz -= s.xz * t;
+          // Soft edge: the 2nd and 3rd copy are a little bigger (around the object's foot) and fainter;
+          // where a smaller copy was already drawn the depth test skips them, so only rings remain.
+          vec2 o = modelMatrix[3].xz;
+          w.xz = o + (w.xz - o) * aGrow;
           w.y = uGround + 0.07; // just above the road (roads and lines sit a few cm up)
+          vAlpha = aAlpha;
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
       fragmentShader: `
         uniform float uStrength;
-        void main() { gl_FragColor = vec4(0.03, 0.05, 0.1, uStrength); }`,
+        varying float vAlpha;
+        void main() { gl_FragColor = vec4(0.03, 0.05, 0.1, uStrength * vAlpha); }`,
     });
-    this.mesh = new THREE.Mesh(geo, this.mat);
+    // Three copies in one draw call: the core, then two soft rings (drawn in this order).
+    geo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(new Float32Array([1, 1.06, 1.12]), 1));
+    geo.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(new Float32Array([1, 0.55, 0.22]), 1));
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, 3);
+    for (let i = 0; i < 3; i++) this.mesh.setMatrixAt(i, new THREE.Matrix4());
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
   }
