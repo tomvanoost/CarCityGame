@@ -301,10 +301,10 @@ export const gameScreen: Screen = (root, nav) => {
     binocView.hidden = binocName.hidden = !state.binoc;
     if (state.binoc) {
       const b = state.binoc;
-      binocName.replaceChildren(
+      binocName.replaceChildren(...(b.owl ? [h('b', {}, `🦉 ${t('bird_owl')}`)] : [
         h('b', {}, `${BIRD_EMOJI[b.kind]} ${t(`bird_${b.kind}` as TKey)}`),
         h('small', {}, `${b.fresh ? `✨ ${t('binocNew')} · ` : ''}${b.seen}/${BIRD_KINDS.length}`),
-      );
+      ]));
     }
     if (state.mp) mpPill.textContent = `🌐 ${state.mp.room} · 👥 ${state.mp.others + 1}`;
     blinkL.classList.toggle('on', state.blinker === 'left' || state.blinker === 'both');

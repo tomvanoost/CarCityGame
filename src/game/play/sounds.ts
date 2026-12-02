@@ -366,6 +366,17 @@ class Sounds {
     this.tone(ctx, 'sine', 2637, t + 0.08, 0.25, 0.03);
   }
 
+  /** An owl's soft hoot: "hoo... hoo-hoo". */
+  hoot(vol = 1) {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [[0, 0.45], [0.7, 0.22], [0.98, 0.4]].forEach(([s, d]) => {
+      this.tone(ctx, 'sine', 410, t + s, d, 0.05 * vol, 360);
+      this.tone(ctx, 'triangle', 205, t + s, d, 0.012 * vol, 180);
+    });
+  }
+
   /** A happy duck quack: two short nasal honks. */
   quack(vol = 1) {
     const ctx = this.ready();

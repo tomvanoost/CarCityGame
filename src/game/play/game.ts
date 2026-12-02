@@ -61,6 +61,7 @@ import { BREAD_DELIVERY_REWARD, breadBasketGeometry, duckBreadGeometry } from '.
 import { EGG_DELIVERY_REWARD, EggStand, eggBoxGeometry } from './eggStand';
 import { CHALK_PICTURES, ChalkArt, Hopscotch } from './hopscotch';
 import { BALL_STICKER_KICKS, Ball } from './ball';
+import { Owl } from './owl';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -178,7 +179,7 @@ export interface GameState {
   police: boolean;
   siren: boolean;
   /** Looking through the binoculars at a bird (the HUD shows the round view and its name). */
-  binoc: { kind: BirdKind; fresh: boolean; seen: number } | null;
+  binoc: { kind: BirdKind; fresh: boolean; seen: number; owl?: boolean } | null;
   /** 🪁 Daily kite contest while your kite flies (seconds up in one go, of the goal), null when not on. */
   kite: { t: number; goal: number; prize: number } | null;
   /** 📻 The car radio station that is on (null = off). */
@@ -230,7 +231,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored' | 'owlSeen', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -309,6 +310,7 @@ export class Game {
   private hopscotch?: Hopscotch;
   private chalk?: ChalkArt;
   private ball?: Ball;
+  private owl?: Owl;
   /** Kicks of the park ball this session (the ⚽ sticker at 10). */
   private ballKicks = 0;
   /** Your car's own shadow, drawn every frame (see carShadow.ts). */
@@ -379,7 +381,7 @@ export class Game {
   /** Seconds left holding an ice cream (0 = none). */
   private iceCreamTimer = 0;
   /** Binoculars at the park pond: the bird you're looking at, for how long, and where you stood. */
-  private binoc: { kind: BirdKind; index: number; t: number; fresh: boolean; x: number; z: number } | null = null;
+  private binoc: { kind: BirdKind; index: number; t: number; fresh: boolean; x: number; z: number; owl?: boolean } | null = null;
   private binocLook = new THREE.Vector3();
   private binocAim = new THREE.Vector3();
   private binocSave = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 0 };
@@ -620,6 +622,8 @@ export class Game {
     this.hopscotch = new Hopscotch(city.layout);
     this.ball = new Ball(city.layout);
     this.scene.add(this.ball.mesh, this.ball.goalMesh);
+    this.owl = new Owl(city.layout);
+    this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
     this.chalk = new ChalkArt(this.hopscotch);
     this.scene.add(this.chalk.group);
@@ -2667,6 +2671,16 @@ export class Game {
   private lookAtBird() {
     if (!this.wildlife || !this.player || this.mode !== 'walking') return;
     const p = this.profile;
+    // At night the owl in the tree by the pond (the binoculars find it first, every other look after that).
+    if (this.owl?.visible && !this.binoc?.owl && (!p.stickers.includes('owl') || Math.random() < 0.5)) {
+      this.binoc = { kind: 'duck', index: 0, t: 8, fresh: false, x: this.player.x, z: this.player.z, owl: true };
+      this.owl.where(this.binocAim);
+      this.binocLook.copy(this.binocAim);
+      sounds.hoot();
+      this.events.onMessage('owlSeen');
+      awardSticker('owl');
+      return;
+    }
     const b = this.wildlife.pick(p.birdsSeen, this.binoc?.kind, this.player);
     const fresh = !p.birdsSeen.includes(b.kind);
     const first = !this.binoc;
@@ -2690,7 +2704,7 @@ export class Game {
     b.t -= dt;
     // Walking away, time up, or anything else going on: put the binoculars down.
     if (b.t <= 0 || this.mode !== 'walking' || this.paused || this.photo || Math.hypot(pl.x - b.x, pl.z - b.z) > 1.2) { this.binoc = null; return false; }
-    this.wildlife.where(b, this.binocAim);
+    if (b.owl && this.owl) this.owl.where(this.binocAim); else this.wildlife.where(b, this.binocAim);
     this.binocLook.lerp(this.binocAim, 1 - Math.exp(-dt * 6));
     const cam = this.camera, s = this.binocSave;
     s.pos.copy(cam.position); s.quat.copy(cam.quaternion); s.fov = cam.fov;
@@ -3130,6 +3144,7 @@ export class Game {
       const flew = this.plane.update(dt, this.world);
       this.bubbles.update(dt);
       this.chalk?.update(dt);
+      if (this.owl?.update(dt, NIGHT.value, this.camera.position)) sounds.hoot(0.7);
       if (this.ball && this.city && Math.hypot(this.focus.x - this.ball.mesh.position.x, this.focus.z - this.ball.mesh.position.z) < 150) {
         const pl = this.player, onFoot = this.mode === 'walking' && !this.ride && pl && !pl.swimming;
         const hit = this.ball.update(dt, this.world, onFoot ? pl : null);
@@ -3218,7 +3233,7 @@ export class Game {
       mp: this.mp ? { room: this.mp.roomName, others: this.remote?.count ?? 0 } : null,
       police: this.mode === 'driving' && !!v.spec.siren,
       siren: this.sirenOn,
-      binoc: this.binoc ? { kind: this.binoc.kind, fresh: this.binoc.fresh, seen: p.birdsSeen.length } : null,
+      binoc: this.binoc ? { kind: this.binoc.kind, fresh: this.binoc.fresh, seen: p.birdsSeen.length, owl: this.binoc.owl } : null,
       radio: this.radio.id,
       kite: this.kiteContest ? { t: Math.floor(this.kite?.upSeconds ?? 0), goal: KITE_CONTEST_TIME, prize: KITE_CONTEST_PRIZE } : null,
     };
@@ -3286,6 +3301,7 @@ export class Game {
     this.hopscotch?.dispose();
     this.chalk?.dispose();
     this.ball?.dispose();
+    this.owl?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
