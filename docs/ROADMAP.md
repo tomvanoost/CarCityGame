@@ -23,15 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Bats at dusk over the pond** (graphics): a few small bats flit in quick zigzags over the park
-  pond just after sunset (one instanced mesh with flapping wings in the vertex shader, hidden otherwise),
-  no extra draw calls when hidden.
-
 - [ ] **Kite flying contest gets a rainbow kite** (feature): win the kite contest three times and the shop
   gives you a free rainbow kite (a new kite color, saved in the profile) with a 🌈 toast. NL + EN.
 
 - [ ] **Softer projected shadows** (graphics): the car, bike and walking shadows are drawn every frame but
   have hard edges, unlike the soft shadow map; draw them twice (a slightly bigger, fainter copy) or fade
   them at the edge in the shader, so they match the other shadows; compare close-ups.
+
+- [ ] **Measure the frame again** (performance): repeat the 4× CPU throttle profile (spawn, park, lake)
+  after the shadow and grass changes; write the new numbers next to the old ones in PROGRESS.md and pick
+  the biggest remaining cost as the next performance step.
 
 (Add new ideas here, in order, for the next runs.)

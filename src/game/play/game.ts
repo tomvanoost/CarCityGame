@@ -98,6 +98,7 @@ function loadFirstPerson() { try { return localStorage.getItem(FP_KEY) !== '0'; 
 function saveFirstPerson(on: boolean) { try { localStorage.setItem(FP_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
 import { NIGHT } from '../city/materials';
 import { Fireflies } from '../world/fireflies';
+import { Bats } from '../world/bats';
 import { Leaves } from '../world/leaves';
 import { Splashes } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
@@ -265,6 +266,7 @@ export class Game {
   picnic?: Picnic;
   /** Fireflies over the park at night. */
   private fireflies?: Fireflies;
+  private bats?: Bats;
   /** Leaves and blossom drifting down from the trees near you. */
   private leaves?: Leaves;
   /** Morning mist over the lake and the park pond. */
@@ -577,6 +579,8 @@ export class Game {
     this.scene.add(this.plane.mesh);
     this.scene.add(this.bubbles.mesh);
     this.fireflies = new Fireflies(city.layout);
+    this.bats = new Bats(city.layout);
+    this.scene.add(this.bats.mesh);
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
     this.scene.add(this.leaves.mesh, this.splashes.mesh, this.vapour.points);
@@ -1830,7 +1834,7 @@ export class Game {
     // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
     // Also small things you don't miss in a little mirror: grass blades, falling leaves, coins, the
     // turn lines on the road and the birds.
-    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group, this.goldenDust.points, this.fireflies?.points];
+    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group, this.goldenDust.points, this.fireflies?.points, this.bats?.mesh];
     const hide = [...v.mirrorHide, ...this.mirrorBlind(v, side, back.z), ...skip.filter((o): o is THREE.Object3D => !!o)], was = hide.map((m) => m.visible);
     for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
@@ -3061,6 +3065,7 @@ export class Game {
     this.picnic?.update(dt);
     if (this.fireflies) this.fireflies.off = (this.weather?.amount ?? 0) > 0.15 || !!this.icePond?.frozen;
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
+    this.bats?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position);
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position, this.icePond?.frozen);
     this.sunShafts?.update(dt, this.clock, this.camera.position, this.weather?.amount ?? 0);
@@ -3307,6 +3312,7 @@ export class Game {
     this.wildlife?.dispose();
     this.picnic?.dispose();
     this.fireflies?.dispose();
+    this.bats?.dispose();
     this.leaves?.dispose();
     this.mist?.dispose();
     this.sunShafts?.dispose();
