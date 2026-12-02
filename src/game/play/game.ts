@@ -58,6 +58,7 @@ import { turnLinesMesh } from './turnLines';
 import { BOOK_RETURN_REWARD, LibraryBuilding, POSTCARD_PRICE, QUIZ_REWARD, bookPileGeometry, postcardGeometry, today } from './library';
 import { BREAD_DELIVERY_REWARD, breadBasketGeometry, duckBreadGeometry } from './bakery';
 import { EGG_DELIVERY_REWARD, EggStand, eggBoxGeometry } from './eggStand';
+import { Hopscotch } from './hopscotch';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -114,7 +115,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' } | { kind: 'hopscotch' };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -227,7 +228,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -303,6 +304,9 @@ export class Game {
   carry: 'books' | 'bread' | 'postcard' | 'eggs' | 'duckBread' | null = null;
   private eggStand?: EggStand;
   private lemonade?: LemonadeStand;
+  private hopscotch?: Hopscotch;
+  /** Hopping the hopscotch right now (seconds since the start). */
+  private hopping: { t: number } | null = null;
   private orchard?: Orchard;
   private steamTmp = [new THREE.Vector3(), new THREE.Vector3()];
   private skateTold = false;
@@ -605,6 +609,8 @@ export class Game {
     this.eggStand = new EggStand();
     this.scene.add(this.eggStand.mesh);
     this.lemonade = new LemonadeStand();
+    this.hopscotch = new Hopscotch(city.layout);
+    this.scene.add(this.hopscotch.mesh);
     this.scene.add(this.lemonade.group);
     this.orchard = new Orchard();
     this.scene.add(this.orchard.mesh);
@@ -1956,6 +1962,7 @@ export class Game {
     const pd = L.park.pond;
     if (this.binoc || Math.max(Math.abs(p.x - pd.x), Math.abs(p.z - pd.z)) < pd.r + 6) return { kind: 'binoculars', looking: !!this.binoc };
     if (this.orchard && this.mode === 'walking' && Math.hypot(p.x - this.orchard.front.x, p.z - this.orchard.front.z) < 2.6) return { kind: 'pickApples', done: this.profile.applesDay === today() };
+    if (this.hopscotch && !this.hopping && this.mode === 'walking' && Math.hypot(p.x - this.hopscotch.start.x, p.z - this.hopscotch.start.z) < 1.3) return { kind: 'hopscotch' };
     if (this.lemonade && this.mode === 'walking' && Math.hypot(p.x - this.lemonade.front.x, p.z - this.lemonade.front.z) < 2.2) return { kind: 'lemonade', price: LEMONADE_PRICE, open: this.lemonade.open };
     if (this.eggStand && !this.carry && this.mode === 'walking' && Math.hypot(p.x - this.eggStand.front.x, p.z - this.eggStand.front.z) < 2.2) return { kind: 'takeEggs' };
     const animal = this.farm?.nearest(p.x, p.z);
@@ -2244,6 +2251,13 @@ export class Game {
         this.iceCreamTimer = HOT_CHOC_TIME; // (the timer that puts the held item away)
         this.hotChocTimer = HOT_CHOC_TIME;
         this.events.onMessage('hotChocBought');
+        break;
+      }
+      case 'hopscotch': {
+        // Line up at the start, facing the squares; the hopping itself is in the walking update.
+        const hs = this.hopscotch!, pl = this.player!;
+        pl.place(hs.start.x, hs.start.z, Math.atan2(hs.end.x - hs.start.x, hs.end.z - hs.start.z));
+        this.hopping = { t: 0 };
         break;
       }
       case 'lemonade': {
@@ -2867,7 +2881,20 @@ export class Game {
         if (this.ride.t >= this.ride.dur) this.endRide();
       } else {
         const wx = this.player.x, wz = this.player.z;
-        if (!this.paused && !this.treeUp) this.player.update(dt, this.input.walk(), jump, this.follow.yaw, this.world);
+        if (this.hopping && this.hopscotch) {
+          // Hopscotch: hop along the squares (a jump each time you land, slowly forward: ~one square a hop).
+          const hs = this.hopscotch.end, pl = this.player;
+          this.hopping.t += dt;
+          const dx = hs.x - pl.x, dz = hs.z - pl.z, d = Math.hypot(dx, dz);
+          if (d < 0.25 || this.hopping.t > 14) {
+            const done = d < 0.6;
+            this.hopping = null;
+            if (done) { sounds.coin(); setTimeout(() => sounds.coin(), 180); this.events.onMessage('hopDone'); awardSticker('hopper'); }
+          } else if (!this.paused) {
+            const yaw = this.follow.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), k = Math.min(0.29, d * 0.6) / d;
+            this.player.update(dt, { x: (dx * -fz + dz * fx) * k, y: (dx * fx + dz * fz) * k, run: false }, this.hopping.t > 0.3, yaw, this.world);
+          }
+        } else if (!this.paused && !this.treeUp) this.player.update(dt, this.input.walk(), jump, this.follow.yaw, this.world);
         this.missionWalk += Math.min(1, Math.hypot(this.player.x - wx, this.player.z - wz));
         if (this.missionWalk >= 10) { this.mission('walk', this.missionWalk); this.missionWalk = 0; }
         this.focus.set(this.player.x, this.player.y + 1.4, this.player.z);
@@ -3201,6 +3228,7 @@ export class Game {
     this.lakeLights?.dispose();
     this.eggStand?.dispose();
     this.lemonade?.dispose();
+    this.hopscotch?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
     this.footprints?.dispose();
