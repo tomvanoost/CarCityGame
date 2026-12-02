@@ -1715,7 +1715,7 @@ export class Game {
    * the wing mirrors (so they don't hide the traffic lights ahead). Same size formula as the frames in the
    * HUD (.mirror-frame): 4% from the side, top 43%, width min(19vw, 320px), height 56% of the width.
    */
-  private mirrorTurn = 1;
+  private mirrorTurn = 0;
   /** Each mirror's own little picture (drawn every other frame), and a quad that shows it on screen. */
   private mirrorRT: Record<string, THREE.WebGLRenderTarget> = {};
   private mirrorBlit: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.ShaderMaterial } | null = null;
@@ -1807,7 +1807,7 @@ export class Game {
     // Your own car in the mirror: only its body and wheels (not the seats, dashboard, badges, calipers).
     // Also small things you don't miss in a little mirror: grass blades, falling leaves, coins, the
     // turn lines on the road and the birds.
-    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group, this.goldenDust.points];
+    const skip: (THREE.Object3D | undefined)[] = [this.grass?.mesh, this.grass?.flowers, this.leaves?.mesh, this.coins?.group, this.turnLines, this.wildlife?.group, this.goldenDust.points, this.fireflies?.points];
     const hide = [...v.mirrorHide, ...this.mirrorBlind(v, side, back.z), ...skip.filter((o): o is THREE.Object3D => !!o)], was = hide.map((m) => m.visible);
     for (const m of hide) m.visible = false;
     r.render(this.scene, this.mirrorCam);
@@ -3132,9 +3132,13 @@ export class Game {
     if (this.cockpit && this.mode === 'driving') {
       // The wing mirrors take turns: each frame one of them is drawn fresh (half the cost), and both show
       // their latest picture.
-      this.mirrorTurn = this.mirrorTurn > 0 ? -1 : 1;
-      this.renderMirror(v, 1, this.mirrorTurn > 0);
-      this.renderMirror(v, -1, this.mirrorTurn < 0);
+      // Standing still, the view behind hardly changes: then a fresh mirror only every other frame
+      // (each mirror ~15 times a second, still smooth for the traffic passing by).
+      this.mirrorTurn = (this.mirrorTurn + 1) % 4;
+      const still = Math.abs(v.speed) < 0.5, fresh = still ? this.mirrorTurn % 2 === 0 : true;
+      const left = fresh && (still ? this.mirrorTurn === 0 : this.mirrorTurn % 2 === 0);
+      this.renderMirror(v, 1, left);
+      this.renderMirror(v, -1, fresh && !left);
     }
     this.emitState(ctx);
   };

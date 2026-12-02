@@ -23,16 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Wing mirrors on alternate frames** (performance): the profile showed rendering is almost all of the
-  frame; in the dashboard view the two wing mirrors each redraw the scene every frame. Draw the left mirror
-  on even frames and the right one on odd frames (each still ~30 fps, looks the same); measure render ms
-  and draw calls before / after with the 4× CPU throttle.
-
 - [ ] **Stars reflected in the lake** (graphics): on clear nights the lake shows a few faint twinkling
   star glints (in the existing water shader, only at night, gone in the rain), no extra draw calls.
 
 - [ ] **Kick a ball in the park** (feature): a big soft ball on the park lawn that rolls away when you
   walk into it (simple rolling with friction, bounces off trees and the fountain, no people are hit);
   a ⚽ sticker after 10 kicks. One small mesh. NL + EN, works with touch and controllers.
+
+- [ ] **Sharper shadows only where you look** (performance): the shadow map is redrawn whenever you move
+  3 m; measure how often that happens while driving and try redrawing it every 6 m at speed (the
+  shadow area is big enough), comparing close-up screenshots for shadow popping.
 
 (Add new ideas here, in order, for the next runs.)
