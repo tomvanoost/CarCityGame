@@ -13,10 +13,17 @@ export class CarShadow {
   private mat: THREE.ShaderMaterial;
 
   /** dims: the car's width, length, height (m); sunDir: the shared sun direction (towards the sun). */
-  constructor(dims: { width: number; length: number; height: number }, sunDir: THREE.Vector3) {
+  constructor(dims: { width: number; length: number; height: number; bike?: boolean }, sunDir: THREE.Vector3) {
     const { width: w, length: l, height: h } = dims;
     // Rounded shapes (squashed spheres): their shadow has soft, car-like curves, not box corners.
-    const parts: THREE.BufferGeometry[] = [
+    const parts: THREE.BufferGeometry[] = dims.bike ? [
+      // A bike with its rider: two thin wheels, a thin frame and the rider sitting upright on it.
+      new THREE.CylinderGeometry(0.33, 0.33, 0.08, 16).rotateZ(Math.PI / 2).translate(0, 0.33, l * 0.33),
+      new THREE.CylinderGeometry(0.33, 0.33, 0.08, 16).rotateZ(Math.PI / 2).translate(0, 0.33, -l * 0.33),
+      new THREE.SphereGeometry(0.5, 12, 6).scale(0.18, 0.35, l * 0.7).translate(0, 0.62, 0),
+      new THREE.SphereGeometry(0.5, 12, 8).scale(0.42, 0.85, 0.32).translate(0, 1.15, -l * 0.08), // the rider
+      new THREE.SphereGeometry(0.5, 10, 6).scale(0.24, 0.26, 0.24).translate(0, 1.7, -l * 0.02), // head (helmet)
+    ] : [
       new THREE.SphereGeometry(0.5, 20, 10).scale(w * 0.98, h * 0.55, l * 0.98).translate(0, h * 0.42, 0), // body
       new THREE.SphereGeometry(0.5, 16, 8).scale(w * 0.8, h * 0.5, l * 0.55).translate(0, h * 0.72, -l * 0.05), // cabin
     ];

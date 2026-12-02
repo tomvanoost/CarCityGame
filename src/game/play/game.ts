@@ -313,8 +313,6 @@ export class Game {
   private ballKicks = 0;
   /** Your car's own shadow, drawn every frame (see carShadow.ts). */
   private carShadow?: CarShadow;
-  /** The avatar casts no shadow while sitting in a car (the car's shadow covers it). */
-  private avatarShadowOff = false;
   /** Hopping the hopscotch right now (seconds since the start). */
   private hopping: { t: number } | null = null;
   private orchard?: Orchard;
@@ -967,14 +965,13 @@ export class Game {
     v.car.root.add(this.glints.points);
     for (const d of this.profile.vehicleDents[id] ?? []) addDentMesh(v.car.root, d);
     // Cars: their shadow comes from a simple shape drawn every frame (it never lags behind as you
-    // drive); they're left out of the sun's shadow map. Bikes keep their real shadow (thin shapes).
+    // drive); they're left out of the sun's shadow map.
     this.carShadow?.dispose();
     this.carShadow = undefined;
-    if (!v.isBike) {
-      v.car.root.traverse((o) => { o.castShadow = false; });
-      this.carShadow = new CarShadow({ width: v.width, length: v.length, height: SKETCHFAB_VEHICLES[v.spec.id]?.height ?? 1.45 }, SKY.sunDir);
-      v.root.add(this.carShadow.mesh);
-    }
+    // (Bikes too: a thin bike-and-rider shape.)
+    v.car.root.traverse((o) => { o.castShadow = false; });
+    this.carShadow = new CarShadow({ width: v.width, length: v.length, height: SKETCHFAB_VEHICLES[v.spec.id]?.height ?? 1.45, bike: v.isBike }, SKY.sunDir);
+    v.root.add(this.carShadow.mesh);
     const wasSeated = this.mode === 'driving' && this.avatar?.root.parent === this.vehicle?.car.root;
     if (wasSeated) this.scene.add(this.avatar!.root);
     this.setSiren(false);
@@ -3076,13 +3073,8 @@ export class Game {
         // driving (the fan) clears them in a few seconds.
         const wet = (this.weather?.amount ?? 0) > 0.2 && this.mode === 'driving';
         MIST.value = wet && !moving ? Math.min(1, MIST.value + dt / 40) : Math.max(0, MIST.value - dt / 6);
-        // Your car's own shadow (and none from the avatar sitting in it).
+        // Your car's (or bike's) own shadow, drawn every frame.
         this.carShadow?.update(this.vehicle.root.position.y, this.sun.light.castShadow ? Math.min(1, this.sun.light.intensity / 2.1) : 0);
-        const seated = this.mode === 'driving' && !!this.carShadow;
-        if (seated !== this.avatarShadowOff && this.avatar) {
-          this.avatarShadowOff = seated;
-          this.avatar.root.traverse((o) => { o.castShadow = !seated && !o.userData.glass; });
-        }
         // Raindrops running down the side windows: more as it rains harder, drying up slowly after; while
         // driving they run faster and the wind blows them backwards.
         const rain = this.weather?.amount ?? 0, sp = Math.abs(this.vehicle.speed);
@@ -3119,12 +3111,12 @@ export class Game {
       const hit = this.splashes.step(walking ? pl : null);
       if (hit) this.rainRipples?.stepRing(hit.x, hit.y, hit.z);
     }
-    // Sitting inside a car your shadow falls inside the car's shadow: no extra shadow draw calls (on a
-    // bike or scooter you're outside, so you keep your shadow).
-    const avatarShadow = !(this.mode === 'driving' && !v.isBike);
+    // Driving (a car, or a bike / scooter) your shadow is part of the vehicle's own projected shadow
+    // (the bike's shape includes the rider), so the avatar casts none then.
+    const avatarShadow = this.mode !== 'driving' || !this.carShadow;
     if (this.avatar && avatarShadow !== this.avatarShadow) {
       this.avatarShadow = avatarShadow;
-      this.avatar.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = avatarShadow; });
+      this.avatar.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = avatarShadow && !o.userData.glass; });
     }
     {
       const live = !this.paused && !this.photo, pl = this.player;
