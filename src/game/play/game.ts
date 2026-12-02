@@ -3009,6 +3009,7 @@ export class Game {
     this.city.update(this.camera.position, dt);
     this.wildlife?.update(dt, this.camera.position, this.focus);
     this.picnic?.update(dt);
+    if (this.fireflies) this.fireflies.off = (this.weather?.amount ?? 0) > 0.15 || !!this.icePond?.frozen;
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.leaves?.update(dt, this.focus);
     this.mist?.update(dt, this.clock, this.camera.position, this.icePond?.frozen);
