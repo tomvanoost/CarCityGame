@@ -12,7 +12,7 @@ import { createSky, skyEnvironment, SKY, SKY_TIME, Sun } from '../world/sky';
 import { WEATHER, Weather } from '../world/weather';
 import { updateWetShine } from '../vehicles/wetPaint';
 import { Wipers } from '../vehicles/wipers';
-import { CAR_INV, DROPS, DROP_SLANT, DROP_TIME, FROST, MIST, applyFrost } from '../vehicles/frost';
+import { CAR_INV, DROPS, DROP_SLANT, DROP_TIME, FROST, GLARE, GLARE_SUN, MIST, applyFrost } from '../vehicles/frost';
 import { IceTruck } from './iceTruck';
 import { pickQuality, ResolutionScaler } from '../world/quality';
 import { CollisionWorld, groundHeight } from './collision';
@@ -2977,6 +2977,13 @@ export class Game {
         // driving they run faster and the wind blows them backwards.
         const rain = this.weather?.amount ?? 0, sp = Math.abs(this.vehicle.speed);
         DROPS.value += (Math.min(1, rain * 1.3) - DROPS.value) * Math.min(1, dt / (rain > DROPS.value ? 6 : 25));
+        // Low sun glare on the windscreen: only in the dashboard view, at the low morning / evening sun
+        // (the game's sun is lowest, y ≈ 0.27, at sunrise and sunset), not at night or in the rain.
+        const sy = SKY.sunDir.y;
+        const glare = this.cockpit && this.mode === 'driving' ? Math.min(1, Math.max(0, (0.46 - sy) / 0.17)) * (1 - NIGHT.value) * (1 - Math.min(1, rain * 2)) : 0;
+        GLARE.value += (glare - GLARE.value) * Math.min(1, dt * 2);
+        GLARE_SUN.value.copy(SKY.sunDir);
+        if (GLARE.value > 0.001) CAR_INV.value.copy(this.vehicle.root.matrixWorld).invert();
         if (DROPS.value > 0.001) {
           DROP_TIME.value += dt * (1 + Math.min(3, sp / 6));
           DROP_SLANT.value += (Math.min(1.6, sp / 12) - DROP_SLANT.value) * Math.min(1, dt * 2);

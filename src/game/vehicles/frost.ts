@@ -14,6 +14,12 @@ export const DROPS = { value: 0 };
 export const DROP_TIME = { value: 0 };
 export const DROP_SLANT = { value: 0 };
 export const CAR_INV = { value: new THREE.Matrix4() };
+/**
+ * Low sun shining through the windscreen (0..1: only in the dashboard view, with a low sun) and the
+ * direction towards the sun (the sky's own vector, shared).
+ */
+export const GLARE = { value: 0 };
+export const GLARE_SUN = { value: new THREE.Vector3(0, 1, 0) };
 
 const GLASS = /glass|window|windshield|windscreen|wind_?screen/i;
 /** Colored lamp glass (tail lights, indicators) stays as it is. */
@@ -51,18 +57,24 @@ export function applyFrost(root: THREE.Object3D): number {
           shader.uniforms.uDropT = DROP_TIME;
           shader.uniforms.uSlant = DROP_SLANT;
           shader.uniforms.uCarInv = CAR_INV;
-          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLo, uHi;\nuniform mat4 uCarInv;\nvarying vec3 vFrostPos, vCarPos;\nvarying float vFrostH, vSide;')
+          shader.uniforms.uGlare = GLARE;
+          shader.uniforms.uGlareSun = GLARE_SUN;
+          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLo, uHi;\nuniform mat4 uCarInv;\nvarying vec3 vFrostPos, vCarPos, vGlareW;\nvarying float vFrostH, vSide, vFront;')
             .replace('#include <begin_vertex>', `#include <begin_vertex>
             vFrostPos = position;
             vFrostH = (position.y - uLo) / max(uHi - uLo, 1e-4);
             // In the car's own frame: where on the car, and whether this glass faces sideways (a side window).
             mat4 toCar = uCarInv * modelMatrix;
             vCarPos = (toCar * vec4(position, 1.0)).xyz;
-            vSide = abs(normalize(mat3(toCar) * normal).x);`);
+            vec3 carN = normalize(mat3(toCar) * normal);
+            vSide = abs(carN.x);
+            vFront = abs(carN.z) * step(0.0, vCarPos.z); // the windscreen: glass facing forward, in the front half
+            vGlareW = (modelMatrix * vec4(position, 1.0)).xyz;`);
           shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-            uniform float uFrost, uMist, uDrops, uDropT, uSlant;
-            varying vec3 vFrostPos, vCarPos;
-            varying float vFrostH, vSide;
+            uniform float uFrost, uMist, uDrops, uDropT, uSlant, uGlare;
+            uniform vec3 uGlareSun;
+            varying vec3 vFrostPos, vCarPos, vGlareW;
+            varying float vFrostH, vSide, vFront;
             float frostHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
             float frostNoise(vec3 p) {
               vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -117,9 +129,18 @@ export function applyFrost(root: THREE.Object3D): number {
               diffuseColor.rgb *= 1.0 - rim * 0.5 * k;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.9, 0.95), trail * 0.18 * k);
               diffuseColor.a = mix(diffuseColor.a, max(diffuseColor.a, 0.55), max(body, trail * 0.3) * k);
-            }`);
+            }
+            if (uGlare > 0.001 && vFront > 0.35) {
+              // A low sun through the windscreen: a soft warm halo around the sun and a faint warm haze
+              // over the glass when you look towards it. Kept light, the road always shows through.
+              float toSun = max(dot(normalize(vGlareW - cameraPosition), uGlareSun), 0.0);
+              float glow = (pow(toSun, 14.0) * 0.9 + pow(toSun, 3.0) * 0.4) * uGlare * smoothstep(0.3, 0.5, vFront);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.84, 0.58), min(1.0, glow * 1.3));
+              diffuseColor.a = max(diffuseColor.a, min(0.42, glow * 0.5)); // never more than a light veil
+            }
+`);
         };
-        f.customProgramCacheKey = () => 'carFrost3';
+        f.customProgramCacheKey = () => 'carFrost4';
         done.set(m, (c = f));
       } else {
         // (The same glass on several meshes: the height range covers them all.)

@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Soft sun glare on the windscreen** (graphics): when you drive towards a low sun in the dashboard
-  view, a soft warm glow on the windscreen glass (in the existing glass shader, from the sun direction),
-  no extra draw calls; it must never hide the road.
-
 - [ ] **Bubble wand at the toy shop corner** (feature): buy a bubble wand (€3) at the ice cream stand in
   the park; the second button blows a stream of soap bubbles that float up and pop (one instanced mesh),
   with a 🫧 sticker. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **People's shadows from a light copy** (performance): the walking people are skinned meshes, and
   each one is skinned again in the shadow pass; measure their shadow cost (park, downtown) and, if it
   matters, cast their shadows from a simple shadow-only capsule per person that follows them.
+
+- [ ] **Golden hour dust in the air** (graphics): at sunrise and sunset, a few slow drifting sparkles of
+  dust in the low sunlight around you (one small Points object near the camera, hidden the rest of the
+  day and in the rain), no extra draw calls when hidden.
 
 (Add new ideas here, in order, for the next runs.)
