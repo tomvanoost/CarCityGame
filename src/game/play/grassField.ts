@@ -189,8 +189,12 @@ export class GrassField {
       for (let j = j0; j <= j1 && n < max; j++) {
         const x = (i + hash(i, j, 1)) * c, z = (j + hash(i, j, 2)) * c;
         const dx = x - focus.x, dz = z - focus.z;
-        if (dx * dx + dz * dz > r2) continue;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > r2) continue;
         if (hash(i, j, 3) < 0.06) continue; // a few bare spots
+        // Thinner further away (from 12 m out down to ~35 % at the edge, where the tufts are small anyway):
+        // fewer blades to draw. Each spot keeps its own fixed chance, so the same tufts stay.
+        if (d2 > 144 && hash(i, j, 8) > 1 - 0.65 * (Math.sqrt(d2) - 12) / (R - 12)) continue;
         if (!this.isGrass(x, z)) continue;
         const sc = 0.75 + hash(i, j, 4) * 0.6;
         this.p.set(x, groundHeight(x, z) - 0.02, z);

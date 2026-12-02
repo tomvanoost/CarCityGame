@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lighter grass far away** (performance): measure the grass blades' draw cost (vertices, draws) at
-  the park and the lake beach and thin them out with distance (fewer blades beyond ~25 m, faded in, no
-  visible popping); compare screenshots and the frame cost with the 4× CPU throttle.
-
 - [ ] **Walking shadow keeps up too** (graphics): on foot, your own shadow still comes from the shadow
   map (redrawn every 3 m), so it can trail a little when you stop; try a simple projected shadow for the
   walking avatar too (capsule shape, like the bike's rider) and compare close-ups.
@@ -34,5 +30,8 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Bats at dusk over the pond** (graphics): a few small bats flit in quick zigzags over the park
   pond just after sunset (one instanced mesh with flapping wings in the vertex shader, hidden otherwise),
   no extra draw calls when hidden.
+
+- [ ] **Kite flying contest gets a rainbow kite** (feature): win the kite contest three times and the shop
+  gives you a free rainbow kite (a new kite color, saved in the profile) with a 🌈 toast. NL + EN.
 
 (Add new ideas here, in order, for the next runs.)
