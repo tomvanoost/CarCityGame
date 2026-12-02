@@ -23,15 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Kick a ball in the park** (feature): a big soft ball on the park lawn that rolls away when you
-  walk into it (simple rolling with friction, bounces off trees and the fountain, no people are hit);
-  a ⚽ sticker after 10 kicks. One small mesh. NL + EN, works with touch and controllers.
-
 - [ ] **Sharper shadows only where you look** (performance): the shadow map is redrawn whenever you move
   3 m; measure how often that happens while driving and try redrawing it every 6 m at speed (the
   shadow area is big enough), comparing close-up screenshots for shadow popping.
 
 - [ ] **Moon path on the lake** (graphics): at night a soft silvery moonlight streak on the lake towards
   the moon (in the water shader, from the night sun direction), gone in the rain; no extra draw calls.
+
+- [ ] **Little goal for the ball** (feature): a small football goal on the park lawn; kick the ball in
+  and a happy "GOAL!" toast with confetti-free cheering sound; a 🥅 sticker for the first goal. One small
+  merged mesh. NL + EN, works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

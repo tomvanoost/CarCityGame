@@ -59,6 +59,7 @@ import { BOOK_RETURN_REWARD, LibraryBuilding, POSTCARD_PRICE, QUIZ_REWARD, bookP
 import { BREAD_DELIVERY_REWARD, breadBasketGeometry, duckBreadGeometry } from './bakery';
 import { EGG_DELIVERY_REWARD, EggStand, eggBoxGeometry } from './eggStand';
 import { CHALK_PICTURES, ChalkArt, Hopscotch } from './hopscotch';
+import { BALL_STICKER_KICKS, Ball } from './ball';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -228,7 +229,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -306,6 +307,9 @@ export class Game {
   private lemonade?: LemonadeStand;
   private hopscotch?: Hopscotch;
   private chalk?: ChalkArt;
+  private ball?: Ball;
+  /** Kicks of the park ball this session (the ⚽ sticker at 10). */
+  private ballKicks = 0;
   /** Hopping the hopscotch right now (seconds since the start). */
   private hopping: { t: number } | null = null;
   private orchard?: Orchard;
@@ -611,6 +615,8 @@ export class Game {
     this.scene.add(this.eggStand.mesh);
     this.lemonade = new LemonadeStand();
     this.hopscotch = new Hopscotch(city.layout);
+    this.ball = new Ball(city.layout);
+    this.scene.add(this.ball.mesh);
     this.scene.add(this.hopscotch.mesh);
     this.chalk = new ChalkArt(this.hopscotch);
     this.scene.add(this.chalk.group);
@@ -3111,6 +3117,13 @@ export class Game {
       const flew = this.plane.update(dt, this.world);
       this.bubbles.update(dt);
       this.chalk?.update(dt);
+      if (this.ball && this.city && Math.hypot(this.focus.x - this.ball.mesh.position.x, this.focus.z - this.ball.mesh.position.z) < 150) {
+        const pl = this.player, onFoot = this.mode === 'walking' && !this.ride && pl && !pl.swimming;
+        if (this.ball.update(dt, this.world, onFoot ? pl : null)) {
+          sounds.bump(0.35);
+          if (++this.ballKicks === BALL_STICKER_KICKS) { this.events.onMessage('ballChamp'); awardSticker('ballKicker'); }
+        }
+      }
       if (flew !== null) this.planeLanded(flew);
     }
     this.grass?.update(dt, this.focus);
@@ -3253,6 +3266,7 @@ export class Game {
     this.lemonade?.dispose();
     this.hopscotch?.dispose();
     this.chalk?.dispose();
+    this.ball?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
     this.footprints?.dispose();
