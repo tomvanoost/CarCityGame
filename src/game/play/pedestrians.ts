@@ -44,6 +44,8 @@ const FAR_DIST = 40;
 const DRAW_DIST = 75;
 /** Closer than this a person casts their real (walking) shadow; further, up to 45 m, a plain capsule does. */
 const REAL_SHADOW = 18;
+/** Beyond this the walk animation is updated every other frame. */
+const HALF_RATE = 40;
 
 interface Person {
   root: THREE.Object3D;
@@ -78,6 +80,8 @@ interface Person {
   active: boolean;
   /** Animation time not played while off-screen (caught up when seen again). */
   skipped: number;
+  /** Which half of the frames this person animates on when far away (spreads the work). */
+  idx: number;
 }
 
 /** The four corners of a block's sidewalk loop: 0 NW, 1 NE, 2 SE, 3 SW. */
@@ -106,6 +110,7 @@ export class Pedestrians {
     m.layers.set(SHADOW_ONLY_LAYER);
     return m;
   })();
+  private frameNo = 0;
   private capM = new THREE.Matrix4();
   private capQ = new THREE.Quaternion();
   private capS = new THREE.Vector3();
@@ -242,7 +247,7 @@ export class Pedestrians {
         root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
         let far: THREE.BufferGeometry = mesh.geometry, veryFar: THREE.BufferGeometry = mesh.geometry;
         tpl.scene.traverse((o) => { if (o.userData.far) far = o.userData.far; if (o.userData.veryFar) veryFar = o.userData.veryFar; });
-        p = { root, mesh, near: mesh.geometry, far, veryFar, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0 };
+        p = { root, mesh, near: mesh.geometry, far, veryFar, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0, idx: this.people.length };
         this.group.add(root);
         this.people.push(p);
       }
@@ -377,6 +382,7 @@ export class Pedestrians {
     for (let n = 0; n < 2 && this.people.length < this.count; n++) if (!this.spawn(null, fx, fz)) break;
 
     let caps = 0;
+    this.frameNo++;
     for (const p of this.people) {
       const dist = Math.hypot(p.x - fx, p.z - fz);
       if (dist > 140 || !p.active) { this.spawn(p, fx, fz); continue; }
@@ -472,7 +478,10 @@ export class Pedestrians {
         p.mesh.geometry = dist > FAR_DIST ? p.veryFar : dist > LOD_DIST ? p.far : p.near;
         // Off-screen (with a margin): not drawn by three.js anyway, so don't animate either.
         this.sphere.set(this.tmpV.set(p.x, groundHeight(p.x, p.z) + 0.9, p.z), 2.2);
-        if (!camera || this.frustum.intersectsSphere(this.sphere)) { p.mixer.update(p.skipped + dt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + dt, 1);
+        // Far away (a few dozen pixels tall) the animation steps every other frame (half the work; at that size
+        // it looks just as smooth).
+        const half = dist > HALF_RATE && (this.frameNo + p.idx) % 2 === 1;
+        if ((!camera || this.frustum.intersectsSphere(this.sphere)) && !half) { p.mixer.update(p.skipped + dt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + dt, 1);
       } else p.mesh.castShadow = false;
     }
     if (caps || this.shadowCaps.count) {

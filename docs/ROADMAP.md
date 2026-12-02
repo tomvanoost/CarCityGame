@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Skip animating hidden people sooner** (performance): people behind you or hidden by buildings
-  still play their walk animation every frame when on screen; measure the mixer time with 22 people and
-  update the far ones (beyond 40 m) at half rate, without visible stutter.
-
 - [ ] **Fireflies on summer evenings** (graphics): after sunset in the park and by the lake, a few soft
   green-yellow fireflies blink slowly over the grass (one small Points object near the camera, hidden
   by day, in the rain and on frozen mornings), no extra draw calls when hidden.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Chalk drawing on the playground** (feature): next to the hopscotch, a pot of chalk: press
   "🖍️ Tekenen" to draw a big colorful chalk picture (sun, flower, house, car) on the path that stays
   for the day (saved in the profile); a 🖍️ sticker. One extra decal. NL + EN, touch and controllers.
+
+- [ ] **Measure a tablet-like frame** (performance): with the browser's CPU throttling (4×) in the smoke
+  browser, record where the frame time goes (update vs. render, top 5 systems in game.ts update) at the
+  spawn, park and lake; write the numbers in PROGRESS.md and pick the biggest one as the next step.
 
 (Add new ideas here, in order, for the next runs.)
