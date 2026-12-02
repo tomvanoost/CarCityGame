@@ -64,6 +64,8 @@ export interface PlayerProfile {
   /** Has the paper plane from the library, and the furthest throw (meters). */
   paperPlane: boolean;
   planeBest: number;
+  /** Has the bubble wand (from the ice cream stand in the park). */
+  bubbleWand?: boolean;
   /** Has the rubber duck float for swimming. */
   swimFloat: boolean;
   /** Has a kite (flies on the beach). */

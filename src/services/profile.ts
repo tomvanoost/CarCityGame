@@ -98,6 +98,7 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   p.birdsSeen = toArray(raw.birdsSeen, []);
   p.picnicBaskets = Math.max(0, Math.min(3, Math.floor(Number(raw.picnicBaskets) || 0)));
   p.paperPlane = p.paperPlane === true;
+  p.bubbleWand = p.bubbleWand === true;
   p.planeBest = Math.max(0, Math.min(500, Number(raw.planeBest) || 0));
   p.swimFloat = p.swimFloat === true;
   p.kite = p.kite === true;

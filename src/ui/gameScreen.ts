@@ -35,6 +35,7 @@ import { TouchControls } from './touchControls';
 import { missionText } from './missions';
 import { HORNS } from '../game/horns';
 import { APPLE_PIE_APPLES, BAKERY } from '../game/play/bakery';
+import { BUBBLE_WAND_PRICE } from '../game/world/bubbles';
 import { ANIMAL_EMOJI } from '../game/play/pettingFarm';
 import { REPAIR_PRICE } from '../game/vehicles/dents';
 import { MAX_BASKETS, PICNIC_PRICE } from '../game/play/picnic';
@@ -326,9 +327,10 @@ export const gameScreen: Screen = (root, nav) => {
     // Context button: refuel / go inside / buy apartment.
     const c = state.context;
     ctxBtn.hidden = !c;
-    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books) || (c?.kind === 'bakery' && c.bread) || (c?.kind === 'treasureMap' && !!c.postcard) || (c?.kind === 'buyFlowers' && !!c.box));
+    ctxAlt.hidden = !(c?.kind === 'feed' || (c?.kind === 'wash' && state.washing) || (c?.kind === 'ride' && c.books) || (c?.kind === 'bakery' && c.bread) || (c?.kind === 'treasureMap' && !!c.postcard) || (c?.kind === 'buyFlowers' && !!c.box) || (c?.kind === 'throwPlane' && !!c.bubbles));
     if (c?.kind === 'ride' && c.books) ctxAlt.textContent = `📚 ${t('takeBooks')}`;
     if (c?.kind === 'bakery' && c.bread) ctxAlt.textContent = `🥖 ${t('takeBread')}`;
+    if (c?.kind === 'throwPlane' && c.bubbles) ctxAlt.textContent = `🫧 ${t('blowBubbles')}`;
     if (c?.kind === 'buyFlowers' && c.box) ctxAlt.textContent = `🌷 ${t('buyWindowBox')} ${euro(c.box)}`;
     if (c?.kind === 'treasureMap' && c.postcard) ctxAlt.textContent = `✉️ ${t('buyPostcard')} ${euro(c.postcard)}`;
     if (c?.kind === 'feed') ctxAlt.textContent = `🪮 ${t('brushAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.brush)}`;
@@ -365,6 +367,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'returnBooks' ? `📚 ${t('returnBooks')} +${euro(BOOK_RETURN_REWARD)}`
         : c.kind === 'picnicNeed' ? `🧺 ${t('picnicNeedBtn')}`
         : c.kind === 'throwPlane' ? `✈️ ${t('throwPlane')}`
+        : c.kind === 'bubbles' ? `🫧 ${t('blowBubbles')}`
         : c.kind === 'ride' ? `${c.ride === 'wheel' ? '🎡' : c.ride === 'balloon' ? '🎈' : c.ride === 'sandboard' ? '🏂' : c.ride === 'boat' ? '⛴️' : c.ride === 'skate' ? '🛹' : '🎠'} ${t(c.ride === 'wheel' ? 'rideWheel' : c.ride === 'balloon' ? 'rideBalloon' : c.ride === 'sandboard' ? 'rideSandboard' : c.ride === 'boat' ? 'rideBoat' : c.ride === 'skate' ? 'rideSkate' : 'rideCarousel')}${c.price ? ` ${euro(c.price)}` : ''}`
         : c.kind === 'rideStop' ? `🚶 ${t('rideStop')}`
         : c.kind === 'binoculars' ? `🔭 ${t(c.looking ? 'binocNext' : 'binocLook')}`
@@ -597,6 +600,12 @@ export const gameScreen: Screen = (root, nav) => {
         b.addEventListener('click', () => { if (game.buyIceCream(f.id)) { close(); toast(t('yum')); } });
         return b;
       })),
+      // 🫧 The bubble wand (you keep it; afterwards the button blows bubbles).
+      game.hasBubbleWand ? h('p', { class: 'muted' }, `🫧 ${t('wandHave')}`) : (() => {
+        const b = h('button', { class: 'btn btn-big' }, `🫧 ${t('buyWand')} ${euro(BUBBLE_WAND_PRICE)}`);
+        b.addEventListener('click', () => { if (game.buyBubbleWand()) { close(); toast(t('wandBought')); } });
+        return b;
+      })(),
       h('button', { class: 'btn btn-primary btn-big', onclick: close }, t('continuePlaying')),
     ));
     panel.hidden = false;

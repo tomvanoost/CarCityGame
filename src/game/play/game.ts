@@ -103,6 +103,7 @@ import { HeatShimmer } from '../world/heatShimmer';
 import { CityLights } from '../world/cityLights';
 import { LakeLights } from '../world/lakeLights';
 import { RainRipples } from '../world/rainRipples';
+import { BUBBLE_WAND_PRICE, Bubbles, bubbleWandGeometry } from '../world/bubbles';
 import { Footprints } from '../world/footprints';
 import { townChimneys } from '../city/outskirtsBuilder';
 import { sounds } from './sounds';
@@ -112,7 +113,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -312,6 +313,8 @@ export class Game {
   private coastLimit = Infinity;
   /** The paper plane from the library. */
   private plane = new PaperPlane();
+  /** Soap bubbles from the bubble wand. */
+  private bubbles = new Bubbles();
   carWash?: CarWash;
   private iceStand?: IceCreamStand;
   private postOffice?: THREE.Mesh;
@@ -554,6 +557,7 @@ export class Game {
     this.sledHill = new SledHill(city.layout, [{ x: th.x, z: th.z, r: 8 }, { x: pd.x, z: pd.z, r: pd.r + 10 }]);
     this.scene.add(this.sledHill.group);
     this.scene.add(this.plane.mesh);
+    this.scene.add(this.bubbles.mesh);
     this.fireflies = new Fireflies(city.layout);
     this.scene.add(this.fireflies.points);
     this.leaves = new Leaves(city.layout);
@@ -1101,6 +1105,30 @@ export class Game {
     void updateProfile({ paperPlane: true });
   }
   get hasPaperPlane() { return this.profile.paperPlane; }
+
+  /** Ice cream stand: buy the bubble wand (you keep it). */
+  buyBubbleWand(): boolean {
+    const p = this.profile;
+    if (p.bubbleWand) return false;
+    if (p.money < BUBBLE_WAND_PRICE) { this.events.onMessage('needMoney', BUBBLE_WAND_PRICE - p.money); return false; }
+    setProfile({ ...p, money: p.money - BUBBLE_WAND_PRICE, bubbleWand: true });
+    void updateProfile({ money: p.money - BUBBLE_WAND_PRICE, bubbleWand: true });
+    this.events.onMoney(-BUBBLE_WAND_PRICE, 'iceCream');
+    sounds.coin();
+    return true;
+  }
+  get hasBubbleWand() { return !!this.profile.bubbleWand; }
+
+  /** Blow a stream of soap bubbles from the wand in your hand, the way you look. */
+  private blowBubbles() {
+    const pl = this.player;
+    if (!pl || this.mode !== 'walking') return;
+    const dir = this.camera.getWorldDirection(new THREE.Vector3()), yaw = Math.atan2(dir.x, dir.z);
+    this.bubbles.blow(pl.x, pl.y + 1.4, pl.z, yaw);
+    if (!this.carry) { this.avatar?.holdItem(bubbleWandGeometry().scale(1.6, 1.6, 1.6)); this.iceCreamTimer = Math.max(this.iceCreamTimer, 2.5); }
+    sounds.bubbles();
+    awardSticker('bubbles');
+  }
 
   /** Multiplayer coin hunt with friends: picks up coins, shares them, rewards. */
   private updateHunt(dt: number, pos: { x: number; z: number }) {
@@ -1933,7 +1961,9 @@ export class Game {
     if (parked) return { kind: 'takeCar', id: parked.id };
     if (near(L.pois.apartment.door)) return this.profile.ownsApartment ? { kind: 'apartment' } : { kind: 'buyApartment', price: APARTMENT_PRICE };
     // Nothing else here: throw your paper plane (if you have one and it's not in the air).
-    if (this.profile.paperPlane && !this.plane.flying) return { kind: 'throwPlane' };
+    if (this.profile.paperPlane && !this.plane.flying) return { kind: 'throwPlane', bubbles: this.profile.bubbleWand && this.mode === 'walking' };
+    // ... or blow soap bubbles (if you have the bubble wand).
+    if (this.profile.bubbleWand && this.mode === 'walking') return { kind: 'bubbles' };
     return null;
   }
 
@@ -2085,6 +2115,9 @@ export class Game {
         this.plane.throw(pl.x + Math.sin(yaw) * 0.5, pl.y + 1.45, pl.z + Math.cos(yaw) * 0.5, yaw);
         break;
       }
+      case 'bubbles':
+        this.blowBubbles();
+        break;
       case 'picnicNeed':
         this.events.onMessage('picnicNeed');
         break;
@@ -2665,6 +2698,7 @@ export class Game {
     // 📚 At the reading chair: take a pile of books to bring back to the return box.
     else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'ride' && ctx.books) this.takeCarry('books');
     else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'bakery' && ctx.bread) this.takeCarry('bread');
+    else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'throwPlane' && ctx.bubbles) this.blowBubbles();
     else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'treasureMap' && ctx.postcard) this.takeCarry('postcard');
     else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'buyFlowers' && ctx.box) this.buyWindowBox();
     else if ((brushKey || this.pendingBrush) && !this.paused && ctx?.kind === 'wash' && this.washTimer > 0 && this.vehicle) {
@@ -3026,6 +3060,7 @@ export class Game {
     this.updateHunt(dt, pos);
     if (this.world) {
       const flew = this.plane.update(dt, this.world);
+      this.bubbles.update(dt);
       if (flew !== null) this.planeLanded(flew);
     }
     this.grass?.update(dt, this.focus);
@@ -3178,6 +3213,7 @@ export class Game {
     this.splashes.dispose();
     this.vapour.dispose();
     this.plane.dispose();
+    this.bubbles.dispose();
     this.grass?.dispose();
     this.carWash?.dispose();
     this.iceStand?.dispose();
