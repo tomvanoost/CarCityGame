@@ -315,6 +315,8 @@ export class Game {
   private ballKicks = 0;
   /** Your car's own shadow, drawn every frame (see carShadow.ts). */
   private carShadow?: CarShadow;
+  /** Your own shadow on foot, drawn every frame like the car's (see carShadow.ts). */
+  private personShadow?: CarShadow;
   /** Hopping the hopscotch right now (seconds since the start). */
   private hopping: { t: number } | null = null;
   private orchard?: Orchard;
@@ -3127,7 +3129,23 @@ export class Game {
     }
     // Driving (a car, or a bike / scooter) your shadow is part of the vehicle's own projected shadow
     // (the bike's shape includes the rider), so the avatar casts none then.
-    const avatarShadow = this.mode !== 'driving' || !this.carShadow;
+    // On foot your shadow is a projected person shape drawn every frame (it never trails behind when
+    // you stop); on rides and swimming the avatar casts into the shadow map as before.
+    const pl = this.player, onFoot = this.mode === 'walking' && !this.ride && !!pl && !pl.swimming;
+    if (!this.personShadow && this.avatar) {
+      const box = new THREE.Box3().setFromObject(this.avatar.root);
+      const h = Math.max(0.8, box.max.y - box.min.y) / 1.7;
+      this.personShadow = new CarShadow({ width: 0.5, length: 0.3, height: 1.7, person: true }, SKY.sunDir);
+      this.personShadow.mesh.scale.setScalar(h);
+      this.scene.add(this.personShadow.mesh);
+    }
+    if (this.personShadow && pl) {
+      const ps = this.personShadow.mesh;
+      ps.position.set(pl.x, pl.y, pl.z);
+      ps.rotation.y = pl.heading;
+      this.personShadow.update(groundHeight(pl.x, pl.z), onFoot && this.sun.light.castShadow ? Math.min(1, this.sun.light.intensity / 2.1) : 0);
+    }
+    const avatarShadow = !onFoot && (this.mode !== 'driving' || !this.carShadow);
     if (this.avatar && avatarShadow !== this.avatarShadow) {
       this.avatarShadow = avatarShadow;
       this.avatar.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = avatarShadow && !o.userData.glass; });
@@ -3301,6 +3319,7 @@ export class Game {
     this.hopscotch?.dispose();
     this.chalk?.dispose();
     this.ball?.dispose();
+    this.personShadow?.dispose();
     this.owl?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
