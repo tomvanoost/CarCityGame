@@ -527,6 +527,14 @@ export function createWaterMaterial() {
         // Clear nights: a few stars mirrored in the water, twinkling as the ripples move (looked up in a
         // grid along the reflected direction, so they stay put in the sky and wobble with the waves).
         float starsOn = smoothstep(0.55, 0.9, uNight) * (1.0 - smoothstep(0.05, 0.3, uWet));
+        // Moonlight on the water: a soft silvery path towards the moon (at night the "sun" is the moon),
+        // broken up by the ripples into a shimmer.
+        if (starsOn > 0.01) {
+          vec3 mN = normalize(waterN + vec3(vnoise(wp * 0.9 + uTime * 0.5) - 0.5, 0.0, vnoise(wp * 0.8 - uTime * 0.45 + 4.0) - 0.5) * 0.22);
+          float toMoon = max(dot(reflect(-toCam, mN), normalize(uSunDir)), 0.0);
+          float path = pow(toMoon, 28.0) * (0.45 + 0.55 * smoothstep(0.35, 0.75, vnoise(wp * 1.7 + uTime * 0.9)));
+          totalEmissiveRadiance += vec3(0.72, 0.78, 0.95) * path * starsOn * onLake * 0.9;
+        }
         if (starsOn > 0.01) {
           vec3 rd = reflect(-toCam, normalize(waterN + vec3(vnoise(wp * 1.3 + uTime * 0.6) - 0.5, 0.0, vnoise(wp * 1.1 - uTime * 0.5 + 2.0) - 0.5) * 0.06));
           if (rd.y > 0.02) {
@@ -540,6 +548,6 @@ export function createWaterMaterial() {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater3';
+  mat.customProgramCacheKey = () => 'cityWater4';
   return { mat, uTime };
 }
