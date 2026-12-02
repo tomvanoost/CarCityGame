@@ -487,8 +487,10 @@ export function createWaterMaterial() {
     shader.uniforms.uLake = { value: new THREE.Vector4(LAKE.x, LAKE.z, LAKE.rx, LAKE.rz) };
     shader.uniforms.uSunDir = { value: SKY.sunDir };
     shader.uniforms.uHorizon = { value: SKY.horizon };
+    shader.uniforms.uNight = NIGHT;
+    shader.uniforms.uWet = WEATHER.wet;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec4 uLake; uniform vec3 uSunDir; uniform vec3 uHorizon;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec4 uLake; uniform vec3 uSunDir; uniform vec3 uHorizon; uniform float uNight; uniform float uWet;\nfloat starHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 toCam = normalize(cameraPosition - vWorld);
         float lakeE = length((vWorld.xz - uLake.xy) / uLake.zw); // 0 in the middle .. 1 at the shore
@@ -521,8 +523,23 @@ export function createWaterMaterial() {
         float glint = pow(max(dot(reflect(-toCam, glintN), normalize(uSunDir)), 0.0), 300.0);
         float twinkle = step(0.72, vnoise(wp * 2.3 + uTime * 2.2));
         float sunUp = smoothstep(-0.02, 0.12, uSunDir.y);
-        totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5;`);
+        totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5;
+        // Clear nights: a few stars mirrored in the water, twinkling as the ripples move (looked up in a
+        // grid along the reflected direction, so they stay put in the sky and wobble with the waves).
+        float starsOn = smoothstep(0.55, 0.9, uNight) * (1.0 - smoothstep(0.05, 0.3, uWet));
+        if (starsOn > 0.01) {
+          vec3 rd = reflect(-toCam, normalize(waterN + vec3(vnoise(wp * 1.3 + uTime * 0.6) - 0.5, 0.0, vnoise(wp * 1.1 - uTime * 0.5 + 2.0) - 0.5) * 0.06));
+          if (rd.y > 0.02) {
+            vec2 sp = rd.xz / (rd.y + 0.25) * 34.0;
+            vec2 cell = floor(sp), f = fract(sp) - 0.5;
+            float h = starHash(cell);
+            float star = step(0.975, h) * (1.0 - smoothstep(0.05, 0.22, length(f - (vec2(starHash(cell + 7.0), starHash(cell + 3.0)) - 0.5) * 0.5)));
+            float tw = 0.5 + 0.5 * sin(uTime * (2.0 + h * 5.0) + h * 40.0);
+            float starNear = 1.0 - smoothstep(35.0, 110.0, length(vWorld.xz - cameraPosition.xz)); // far off they'd shimmer into dust
+            totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * star * tw * starsOn * onLake * starNear * 1.6;
+          }
+        }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater2';
+  mat.customProgramCacheKey = () => 'cityWater3';
   return { mat, uTime };
 }
