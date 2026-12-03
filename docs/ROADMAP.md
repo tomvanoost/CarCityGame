@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Sunset colors in the puddles** (graphics): after rain, the puddles on the road mirror a warm orange
-  glow at sunset and sunrise instead of only the grey sky, in the existing road shader; no extra draw calls.
-
 - [ ] **Far people at half rate** (performance): like the far traffic, update walking people beyond ~80 m
   every other frame (catching up the time) and measure `pedestrians.update` before / after.
 
 - [ ] **Paddling in the shallows** (feature): when you walk into the lake's edge at the beach, little splash
   rings appear at your feet with a soft splash sound (reuse `rainRipples`), so the beach feels alive. NL + EN
   where text is needed; works with touch and controllers.
+
+- [ ] **Measure the frame after the beach work** (performance): rerun the 4× throttle profile (spawn, park,
+  lake) to check the new shells, sun path and puddle glow did not cost much; note the numbers and the next
+  biggest cost.
 
 (Add new ideas here, in order, for the next runs.)

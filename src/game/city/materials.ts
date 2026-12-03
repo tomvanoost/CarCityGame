@@ -265,9 +265,13 @@ export function createRoadMaterial() {
     withWorldPos(shader);
     shader.uniforms.uWet = WEATHER.wet;
     shader.uniforms.uPuddles = WEATHER.puddles;
+    shader.uniforms.uSunDir = { value: SKY.sunDir };
+    shader.uniforms.uHorizon = { value: SKY.horizon };
+    shader.uniforms.uNight = NIGHT;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uWet, uPuddles;
+        uniform float uWet, uPuddles, uNight;
+        uniform vec3 uSunDir, uHorizon;
         float tracks = 0.0, wetL = 0.0, puddle = 0.0, bikeLane = 0.0;
         const float SPACING = ${BLOCK_SPACING.toFixed(1)};
         const float HALF = ${HALF_CITY.toFixed(1)};
@@ -382,9 +386,22 @@ export function createRoadMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, paint);\nroughnessFactor = mix(roughnessFactor, 0.45, wetL * 0.7);\nroughnessFactor = mix(roughnessFactor, 0.05, puddle);')
       // Wet asphalt reflects the sky more (the material is matte when dry); the mirror-smooth puddles a bit
       // less, so they look like dark water with the sky in it instead of white patches.
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= (1.0 + 1.6 * wetL) * (1.0 - 0.45 * puddle);');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= (1.0 + 1.6 * wetL) * (1.0 - 0.45 * puddle);')
+      // Sunrise / sunset after rain: the puddles (and a little the wet asphalt) mirror the warm glow of the
+      // low sun, brightest when you look towards it.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float lowSun = (1.0 - smoothstep(0.15, 0.55, uSunDir.y)) * smoothstep(-0.06, 0.04, uSunDir.y) * (1.0 - smoothstep(0.35, 0.8, uNight));
+        if (lowSun > 0.01 && (puddle > 0.01 || wetL > 0.01)) {
+          vec3 toCam = normalize(cameraPosition - vWorld);
+          vec2 sunH = normalize(uSunDir.xz + vec2(1e-4));
+          float facing = max(dot(normalize(-toCam.xz + vec2(1e-4)), sunH), 0.0);
+          float graze = 1.0 - smoothstep(0.15, 0.7, toCam.y); // flatter views mirror more
+          float shimmer = 0.85 + 0.15 * vnoise(vWorld.xz * 1.7);
+          vec3 glow = mix(vec3(1.0, 0.5, 0.18), uHorizon, 0.2);
+          totalEmissiveRadiance += glow * lowSun * (0.25 + 0.75 * pow(facing, 3.0)) * (0.35 + 0.65 * graze) * shimmer * (puddle * 1.6 + wetL * (1.0 - puddle) * 0.18);
+        }`);
   };
-  mat.customProgramCacheKey = () => 'cityRoad5';
+  mat.customProgramCacheKey = () => 'cityRoad6';
   return mat;
 }
 
