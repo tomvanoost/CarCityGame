@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Seagulls over the beach** (feature): two or three seagulls glide in slow circles over the lake beach by day
-  and now and then land on the sand near you (flying off when you come close), with a soft cry; one InstancedMesh
-  with a flapping vertex shader. Works with touch and controllers (just watching).
-
 - [ ] **Lighter shadows for the street props** (performance): the nature/props batch is now the biggest part of
   the shadow pass (~50 k triangles at spawn and park); find which models cost most there (trees near you?) and
   give them a cheaper shadow (their light LOD, or a shadow-only simple shape), measuring before / after.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Beach towel and parasol** (feature): a striped beach towel and a parasol on the sand by the beach stand;
   press "🏖️ Liggen" to lie down on the towel for a moment (the camera looks up at the sky and clouds), then you get
   up again. One merged mesh. NL + EN; works with touch and controllers.
+
+- [ ] **Clouds drifting shadows** (graphics): soft, big cloud shadows that slowly slide over the city and the
+  countryside on cloudy days (a moving noise pattern darkening the ground in the terrain / road / batch shaders);
+  no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)

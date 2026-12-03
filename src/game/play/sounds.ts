@@ -377,6 +377,18 @@ class Sounds {
     });
   }
 
+  /** A seagull's cry far over the beach: a few quick high "kee-ow" glides (vol 0..1 by distance). */
+  gull(vol = 1) {
+    const ctx = this.ready();
+    if (!ctx || vol <= 0.02) return;
+    const t = ctx.currentTime, n = 2 + Math.floor(Math.random() * 2), k = 0.9 + Math.random() * 0.2;
+    for (let i = 0; i < n; i++) {
+      const s = t + i * 0.32;
+      this.tone(ctx, 'triangle', 1500 * k, s, 0.26, 0.03 * vol, 950 * k);
+      this.tone(ctx, 'sine', 3000 * k, s, 0.18, 0.008 * vol, 1900 * k);
+    }
+  }
+
   /** A happy duck quack: two short nasal honks. */
   quack(vol = 1) {
     const ctx = this.ready();
