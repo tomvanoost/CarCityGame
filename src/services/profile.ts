@@ -117,6 +117,7 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   p.rainbowKite = p.rainbowKite === true;
   p.sandcastle = p.sandcastle && typeof p.sandcastle.day === 'string' && typeof p.sandcastle.step === 'number' ? { day: p.sandcastle.day, step: Math.min(3, p.sandcastle.step) } : null;
   p.applesDay = typeof p.applesDay === 'string' ? p.applesDay : '';
+  p.shells = p.shells && typeof p.shells.day === 'string' && Array.isArray(p.shells.got) ? { day: p.shells.day, got: p.shells.got.filter((n) => typeof n === 'number').slice(0, 6) } : null;
   p.chalk = p.chalk && typeof p.chalk.day === 'string' && typeof p.chalk.pic === 'number' ? { day: p.chalk.day, pic: p.chalk.pic % 4 } : null;
   p.quizRight = toArray(raw.quizRight, []).map(Number).filter((n) => n > 0);
   // Dents: keep only well-formed ones (the database may turn arrays into objects).

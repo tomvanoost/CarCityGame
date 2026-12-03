@@ -89,6 +89,8 @@ export interface PlayerProfile {
   rainbowKite?: boolean;
   /** Today's sandcastle on the beach (day, and how many building steps are done). */
   sandcastle?: { day: string; step: number } | null;
+  /** Shells picked up on the lake beach today (their numbers). */
+  shells?: { day: string; got: number[] } | null;
   /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
   applesDay?: string;
   /** Today's chalk picture by the hopscotch (day, and which of the four). */

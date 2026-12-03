@@ -63,6 +63,7 @@ import { CHALK_PICTURES, ChalkArt, Hopscotch } from './hopscotch';
 import { BALL_STICKER_KICKS, Ball } from './ball';
 import { Owl } from './owl';
 import { SANDCASTLE_STEPS, Sandcastle } from './sandcastle';
+import { SHELL_COUNT, SHELLS_FOR_BORDER, Shells } from './shells';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -216,6 +217,8 @@ export interface GameEvents {
   onMission?(m: Mission): void;
   /** Coin hunt: a coin was found (found = how many you have now). */
   onCoin?(found: number, total: number): void;
+  /** A shell was picked up on the beach (found = how many today). */
+  onShell?(found: number, total: number, border: boolean): void;
   /** Desert race finished. */
   /** Fishing: caught something (`isNew` = first of its kind). */
   onFish?(fish: (typeof FISH)[number], isNew: boolean): void;
@@ -315,6 +318,9 @@ export class Game {
   private ball?: Ball;
   private owl?: Owl;
   private sandcastle?: Sandcastle;
+  private shells?: Shells;
+  /** How far today's sandcastle is built (0 when not started today). */
+  private castleStep() { const sc = this.profile.sandcastle; return sc && sc.day === today() ? sc.step : 0; }
   /** Kicks of the park ball this session (the ⚽ sticker at 10). */
   private ballKicks = 0;
   /** Your car's own shadow, drawn every frame (see carShadow.ts). */
@@ -634,6 +640,9 @@ export class Game {
     this.sandcastle = new Sandcastle();
     this.scene.add(this.sandcastle.mesh);
     { const sc = this.profile.sandcastle; if (sc && sc.day === today()) this.sandcastle.show(sc.step); } // today's castle is still there
+    this.shells = new Shells(today(), this.sandcastle.front);
+    this.scene.add(this.shells.group);
+    { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
     this.chalk = new ChalkArt(this.hopscotch);
@@ -2973,6 +2982,20 @@ export class Game {
         } else if (!this.paused && !this.treeUp) this.player.update(dt, this.input.walk(), jump, this.follow.yaw, this.world);
         this.missionWalk += Math.min(1, Math.hypot(this.player.x - wx, this.player.z - wz));
         if (this.missionWalk >= 10) { this.mission('walk', this.missionWalk); this.missionWalk = 0; }
+        if (this.shells) {
+          // Walk over a shell on the beach to pick it up; enough of them give the sandcastle a shell border.
+          const i = this.shells.pick(this.player.x, this.player.z);
+          if (i >= 0) {
+            const sh = this.profile.shells, got = [...new Set([...(sh && sh.day === today() ? sh.got : []), i])];
+            const shells = { day: today(), got };
+            setProfile({ ...this.profile, shells });
+            void updateProfile({ shells });
+            sounds.clink();
+            const border = got.length === SHELLS_FOR_BORDER;
+            if (border) { this.sandcastle?.show(this.castleStep(), true); setTimeout(() => sounds.coin(), 250); }
+            this.events.onShell?.(got.length, SHELL_COUNT, border);
+          }
+        }
         this.focus.set(this.player.x, this.player.y + 1.4, this.player.z);
         this.setCameraRange(false);
         // Watching fireworks near the stand: the camera looks out over the lake at sky level.
@@ -3356,6 +3379,7 @@ export class Game {
     this.personShadow?.dispose();
     this.owl?.dispose();
     this.sandcastle?.dispose();
+    this.shells?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();

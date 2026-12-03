@@ -23,14 +23,14 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Shell collecting on the beach** (feature): a few small shells lie in the sand along the lake beach
-  each day; walk over one to pick it up (soft chime, a counter), and with 5 shells the sandcastle gets a
-  shell border. One InstancedMesh, seeded by the day. NL + EN, works with touch and controllers.
-
 - [ ] **Sunset colors in the puddles** (graphics): after rain, the puddles on the road mirror a warm orange
   glow at sunset and sunrise instead of only the grey sky, in the existing road shader; no extra draw calls.
 
 - [ ] **Far people at half rate** (performance): like the far traffic, update walking people beyond ~80 m
   every other frame (catching up the time) and measure `pedestrians.update` before / after.
+
+- [ ] **Paddling in the shallows** (feature): when you walk into the lake's edge at the beach, little splash
+  rings appear at your feet with a soft splash sound (reuse `rainRipples`), so the beach feels alive. NL + EN
+  where text is needed; works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

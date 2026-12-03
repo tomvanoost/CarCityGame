@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAKE } from '../city/outskirts';
 import { groundHeight } from './collision';
+import { SHELL_COLORS, shellGeometry } from './shells';
 
 /** Building steps: 1 a mound of sand, 2 walls and four towers, 3 the flag on top. */
 export const SANDCASTLE_STEPS = 3;
@@ -16,8 +17,8 @@ const paint = (g: THREE.BufferGeometry, color: string) => {
   return geo;
 };
 
-/** The castle after `step` steps (1..3), about 1.2 m across. */
-function castleGeometry(step: number): THREE.BufferGeometry {
+/** The castle after `step` steps (1..3), about 1.2 m across; `border`: a ring of shells around it. */
+function castleGeometry(step: number, border: boolean): THREE.BufferGeometry {
   // A patch of sand to build on (always there), a little higher than the grass around it.
   const parts: THREE.BufferGeometry[] = [paint(new THREE.CylinderGeometry(1.7, 1.9, 0.08, 24).translate(0, 0.04, 0), '#e8d3a2')];
   if (step >= 1) parts.push(paint(new THREE.CylinderGeometry(0.75, 0.9, 0.25, 16).translate(0, 0.12, 0), WET)); // the mound
@@ -40,6 +41,13 @@ function castleGeometry(step: number): THREE.BufferGeometry {
     // A shell by the door.
     parts.push(paint(new THREE.SphereGeometry(0.05, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.3, 0.6, 1).translate(0.2, 0.25, 0.7), '#ffd6e0'));
   }
+  if (border) {
+    // The shells you collected on the beach, in a ring around the castle.
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      parts.push(paint(shellGeometry(1.05).rotateY(-a - Math.PI / 2).translate(Math.cos(a) * 1.3, 0.08, Math.sin(a) * 1.3), SHELL_COLORS[i % SHELL_COLORS.length]));
+    }
+  }
   return mergeGeometries(parts)!;
 }
 
@@ -52,6 +60,7 @@ export class Sandcastle {
   /** Where you stand to build. */
   readonly front: { x: number; z: number };
   private step = 0;
+  private border = false;
 
   constructor() {
     // On the sand near the water, east of the beach stand.
@@ -65,12 +74,13 @@ export class Sandcastle {
     this.show(0);
   }
 
-  /** Show the castle after `step` steps (0: nothing yet). */
-  show(step: number) {
-    if (step === this.step) return;
+  /** Show the castle after `step` steps (0: nothing yet), with the shell border once you found enough shells. */
+  show(step: number, border = this.border) {
+    if (step === this.step && border === this.border) return;
     this.step = step;
+    this.border = border;
     this.mesh.geometry.dispose();
-    this.mesh.geometry = castleGeometry(step);
+    this.mesh.geometry = castleGeometry(step, border);
   }
 
   dispose() {
