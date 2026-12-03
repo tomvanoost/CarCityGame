@@ -46,6 +46,8 @@ const DRAW_DIST = 75;
 const REAL_SHADOW = 18;
 /** Beyond this the walk animation is updated every other frame. */
 const HALF_RATE = 40;
+/** Beyond this (out of sight: they're drawn up to 75 m) people walk on every other frame, catching up the time. */
+const LOGIC_HALF = 80;
 
 interface Person {
   root: THREE.Object3D;
@@ -80,6 +82,10 @@ interface Person {
   active: boolean;
   /** Animation time not played while off-screen (caught up when seen again). */
   skipped: number;
+  /** Walking time skipped while far away (caught up on the next update). */
+  lag: number;
+  /** Waiting out of sight (no sidewalk near you): seconds until the next try to find a spot. */
+  retry: number;
   /** Which half of the frames this person animates on when far away (spreads the work). */
   idx: number;
 }
@@ -247,7 +253,7 @@ export class Pedestrians {
         root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
         let far: THREE.BufferGeometry = mesh.geometry, veryFar: THREE.BufferGeometry = mesh.geometry;
         tpl.scene.traverse((o) => { if (o.userData.far) far = o.userData.far; if (o.userData.veryFar) veryFar = o.userData.veryFar; });
-        p = { root, mesh, near: mesh.geometry, far, veryFar, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0, idx: this.people.length };
+        p = { root, mesh, near: mesh.geometry, far, veryFar, mixer, actions, anim: 'Walk', x, z, heading: 0, speed: 1, block, corner: 0, dir: 1, state: 'walk', tx: 0, tz: 0, timer: 0, active: true, wave: 0, wx: 0, wz: 0, skipped: 0, lag: 0, retry: 0, idx: this.people.length };
         this.group.add(root);
         this.people.push(p);
       }
@@ -264,7 +270,7 @@ export class Pedestrians {
     }
     // No sidewalk near you (on the highways, in the countryside): the person waits out of sight instead of
     // staying behind in the city, drawn and animated a kilometer away (31 k triangles seen from the A2).
-    if (p) { p.active = false; p.root.visible = false; }
+    if (p) { p.active = false; p.root.visible = false; p.mesh.castShadow = false; p.retry = 0.5 + (p.idx % 5) * 0.1; }
     return p;
   }
 
@@ -385,7 +391,18 @@ export class Pedestrians {
     this.frameNo++;
     for (const p of this.people) {
       const dist = Math.hypot(p.x - fx, p.z - fz);
-      if (dist > 140 || !p.active) { this.spawn(p, fx, fz); continue; }
+      if (dist > 140 || !p.active) {
+        // (Out of range: find a new sidewalk spot near you; with none around, e.g. at the lake or on the
+        // highway, only try again every half second instead of 30 random tries per person every frame.)
+        if (!p.active && p.retry > 0) { p.retry -= dt; continue; }
+        this.spawn(p, fx, fz);
+        continue;
+      }
+      // Out of sight far away: walk on every other frame (half of them on even, half on odd frames) and
+      // catch up the skipped time next frame.
+      if (dist > LOGIC_HALF && (this.frameNo + p.idx) % 2 === 1 && p.lag === 0) { p.lag = dt; continue; }
+      const cdt = Math.min(dt + p.lag, 0.15);
+      p.lag = 0;
 
       // Step aside when a car drives at you.
       if (car && Math.abs(car.speed) > 0.5 && p.state !== 'dodge') {
@@ -407,11 +424,11 @@ export class Pedestrians {
       const waving = p.wave > 0 && p.state !== 'dodge';
       if (p.state === 'dodge') p.wave = 0;
       if (waving) {
-        p.wave -= dt;
+        p.wave -= cdt;
         speed = 0;
         const target = Math.atan2(p.wx - p.x, p.wz - p.z);
         const diff = Math.atan2(Math.sin(target - p.heading), Math.cos(target - p.heading));
-        p.heading += diff * Math.min(1, dt * 6);
+        p.heading += diff * Math.min(1, cdt * 6);
       } else if (p.state === 'wait') {
         speed = 0;
         const here = this.rings[p.block][p.corner];
@@ -420,18 +437,18 @@ export class Pedestrians {
         speed = p.speed * 1.35; // hurry a bit on the road
       } else if (p.state === 'dodge') {
         speed = 3.2;
-        p.timer -= dt;
+        p.timer -= cdt;
       }
 
       const dx = p.tx - p.x, dz = p.tz - p.z;
       const d = Math.hypot(dx, dz);
       if (speed > 0 && d > 0.05) {
-        const step = Math.min(d, speed * dt);
+        const step = Math.min(d, speed * cdt);
         p.x += (dx / d) * step;
         p.z += (dz / d) * step;
         const target = Math.atan2(dx, dz);
         const diff = Math.atan2(Math.sin(target - p.heading), Math.cos(target - p.heading));
-        p.heading += diff * Math.min(1, dt * 8);
+        p.heading += diff * Math.min(1, cdt * 8);
       }
       if (p.state === 'dodge' && (d < 0.1 || p.timer <= 0)) {
         // Back to walking: head for the next corner again.
@@ -481,7 +498,7 @@ export class Pedestrians {
         // Far away (a few dozen pixels tall) the animation steps every other frame (half the work; at that size
         // it looks just as smooth).
         const half = dist > HALF_RATE && (this.frameNo + p.idx) % 2 === 1;
-        if ((!camera || this.frustum.intersectsSphere(this.sphere)) && !half) { p.mixer.update(p.skipped + dt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + dt, 1);
+        if ((!camera || this.frustum.intersectsSphere(this.sphere)) && !half) { p.mixer.update(p.skipped + cdt); p.skipped = 0; } else p.skipped = Math.min(p.skipped + cdt, 1);
       } else p.mesh.castShadow = false;
     }
     if (caps || this.shadowCaps.count) {
