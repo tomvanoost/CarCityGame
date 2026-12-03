@@ -524,6 +524,18 @@ export function createWaterMaterial() {
         float twinkle = step(0.72, vnoise(wp * 2.3 + uTime * 2.2));
         float sunUp = smoothstep(-0.02, 0.12, uSunDir.y);
         totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5;
+        // Daytime sun path on the lake: a warm, sparkly band of light on the water towards the sun. A wide
+        // lobe around the mirrored sun (rippled water spreads it out), broken into glittering specks.
+        float dayOn = sunUp * (1.0 - uNight) * (1.0 - smoothstep(0.1, 0.5, uWet)) * onLake;
+        if (dayOn > 0.01) {
+          vec3 pN = normalize(waterN + vec3(vnoise(wp * 1.9 + uTime * 0.8) - 0.5, 0.0, vnoise(wp * 1.6 - uTime * 0.7 + 6.0) - 0.5) * 0.5);
+          float toSunR = max(dot(reflect(-toCam, pN), normalize(uSunDir)), 0.0);
+          float lobe = smoothstep(0.82, 0.995, toSunR);
+          float specks = smoothstep(0.62, 0.9, vnoise(wp * 3.4 + uTime * 2.6)) * smoothstep(0.35, 0.7, vnoise(wp * 1.1 - uTime * 0.9 + 9.0));
+          float sunNear = 1.0 - smoothstep(40.0, 160.0, length(vWorld.xz - cameraPosition.xz)); // far off: a smooth glow instead of shimmering specks
+          vec3 warm = mix(vec3(1.0, 0.86, 0.55), vec3(1.0, 0.97, 0.9), smoothstep(0.5, 0.8, uSunDir.y));
+          totalEmissiveRadiance += warm * lobe * (0.25 + specks * 1.4 * sunNear) * dayOn;
+        }
         // Clear nights: a few stars mirrored in the water, twinkling as the ripples move (looked up in a
         // grid along the reflected direction, so they stay put in the sky and wobble with the waves).
         float starsOn = smoothstep(0.55, 0.9, uNight) * (1.0 - smoothstep(0.05, 0.3, uWet));
@@ -548,6 +560,6 @@ export function createWaterMaterial() {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater4';
+  mat.customProgramCacheKey = () => 'cityWater5';
   return { mat, uTime };
 }
