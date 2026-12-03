@@ -236,26 +236,32 @@ export function createTerrainMaterial() {
         float halfOfT(float v) { float i = floor((v + ${HALF_CITY.toFixed(1)}) / ${BLOCK_SPACING.toFixed(1)} + 0.5); return (i > 0.5 && i < ${GRID_BLOCKS.toFixed(1)} - 0.5) ? ${WIDE_HALF.toFixed(2)} : ${(ROAD_WIDTH / 2).toFixed(2)}; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float big = fbm(vWorld.xz * 0.025);
-      float fine = vnoise(vWorld.xz * 1.7);
+      // (Far away the fine details are skipped: they average out there anyway, and the ground fills much
+      // of the screen, so every pixel counts on a tablet.)
+      float dist = length(vWorld - cameraPosition);
+      float fine = dist < 120.0 ? vnoise(vWorld.xz * 1.7) : 0.5;
       // Grass where the ground is green.
       vec3 vc = diffuseColor.rgb;
       float grassM = smoothstep(0.015, 0.06, vc.g - max(vc.r, vc.b));
       if (grassM > 0.0) {
         // Two sizes, slightly rotated against each other, so the pattern never lines up.
         vec2 uv = vWorld.xz;
-        vec3 g1 = texture2D(uGrass, uv / 1.7).rgb;
-        vec3 g2 = texture2D(uGrass, mat2(0.8, -0.6, 0.6, 0.8) * uv / 6.1 + 0.37).rgb;
-        float pick = smoothstep(0.35, 0.65, vnoise(uv * 0.09));
-        vec3 gt = mix(g1, g2, 0.35 + 0.3 * pick) / uGrassMean;
-        // Up close the blades show; far away they average out to a soft lawn.
-        float dist = length(vWorld - cameraPosition);
-        gt = mix(gt, vec3(1.0), smoothstep(60.0, 220.0, dist) * 0.6);
+        // Up close the blades show; far away they average out to a soft lawn (beyond 260 m: no texture).
+        vec3 gt = vec3(1.0);
+        if (dist < 260.0) {
+          vec3 g1 = texture2D(uGrass, uv / 1.7).rgb;
+          vec3 g2 = texture2D(uGrass, mat2(0.8, -0.6, 0.6, 0.8) * uv / 6.1 + 0.37).rgb;
+          float pick = smoothstep(0.35, 0.65, vnoise(uv * 0.09));
+          gt = mix(g1, g2, 0.35 + 0.3 * pick) / uGrassMean;
+          gt = mix(gt, vec3(1.0), smoothstep(60.0, 220.0, dist) * 0.6);
+          gt = mix(gt, vec3(1.0), smoothstep(220.0, 260.0, dist));
+        }
         vec3 grass = vc * gt;
         // Large patches: a bit lusher here, drier (yellower) there.
         float dry = smoothstep(0.55, 0.8, fbm(uv * 0.018 + 3.1));
         grass = mix(grass, grass * vec3(1.18, 1.05, 0.72), dry * 0.55);
         // Clover patches: deeper blue-green with little round leaves.
-        float cloverM = smoothstep(0.62, 0.72, vnoise(uv * 0.35 + 7.3)) * (1.0 - smoothstep(60.0, 120.0, dist));
+        float cloverM = dist < 120.0 ? smoothstep(0.62, 0.72, vnoise(uv * 0.35 + 7.3)) * (1.0 - smoothstep(60.0, 120.0, dist)) : 0.0;
         if (cloverM > 0.0) {
           vec2 cl = mat2(0.8, -0.6, 0.6, 0.8) * uv * 13.0;
           vec2 cf = fract(cl) - 0.5 + (vec2(hash21(floor(cl)), hash21(floor(cl) + 3.1)) - 0.5) * 0.7;
@@ -271,7 +277,7 @@ export function createTerrainMaterial() {
         diffuseColor.rgb *= 0.86 + 0.22 * big + 0.06 * fine;
       }
       // City sidewalks: square paving tiles with mortar joints, and a lighter curb stone along the road.
-      float near = 1.0 - smoothstep(40.0, 90.0, length(vWorld - cameraPosition));
+      float near = 1.0 - smoothstep(40.0, 90.0, dist);
       if (near > 0.0 && length(vc - SIDEWALK) < 0.02) {
         float rdx = lineOffsetT(vWorld.x), rdz = lineOffsetT(vWorld.z);
         float edge = min(abs(rdx) - halfOfT(vWorld.x), abs(rdz) - halfOfT(vWorld.z)); // meters from the road edge
@@ -293,7 +299,7 @@ export function createTerrainMaterial() {
         diffuseColor.rgb *= 1.0 - 0.3 * cj * near;
       }`);
   };
-  mat.customProgramCacheKey = () => 'cityTerrainGrass3';
+  mat.customProgramCacheKey = () => 'cityTerrainGrass4';
   return mat;
 }
 
