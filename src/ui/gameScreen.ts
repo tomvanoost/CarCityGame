@@ -474,6 +474,7 @@ export const gameScreen: Screen = (root, nav) => {
     onFish: (f, isNew) => toast(`${f.emoji} ${t('fishCaught').replace('{fish}', t(`fish_${f.id}` as TKey))}${isNew ? ` ${t('fishNew')}` : ''}`),
     onRaceDone: (r) => toast(`${r.medal === 'gold' ? '🥇' : r.medal === 'silver' ? '🥈' : '🥉'} ${t(r.medal === 'gold' ? 'medalGold' : r.medal === 'silver' ? 'medalSilver' : 'medalBronze')} ${raceTime(r.time)}${r.record ? ` — ${t('raceRecord')}` : ` (${t('raceBest')} ${raceTime(r.best)})`}`),
     onCoin: (n, total) => toast(`🪙 ${t('coinFound')} ${n}/${total}`),
+    onVolley: (n) => toast(n >= 5 && n % 5 === 0 ? `🏐 ${t('volleyFive').replace('{n}', String(n))}` : `🏐 ${t('volleyOver')} ${n}`),
     onBottle: (n) => toast(`🍾 ${t(`bottleNote${n}` as TKey)}`, 7000),
     onShell: (n, total, border) => toast(border ? `🐚 ${t('shellBorder')}` : `🐚 ${t('shellFound')} ${n}/${total}`),
     onMission: (m) => toast(`${m.emoji} ${t('missionDone')} ${missionText(m)}`),

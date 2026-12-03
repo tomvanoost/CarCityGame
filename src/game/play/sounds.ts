@@ -400,6 +400,15 @@ class Sounds {
     }
   }
 
+  /** A soft "pok": a beach ball bumped up. */
+  pok() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.tone(ctx, 'sine', 520, t, 0.12, 0.08, 260);
+    this.noise(ctx, t, 0.05, 0.03, 'bandpass', 900, 1.2, 0.002);
+  }
+
   /** A happy duck quack: two short nasal honks. */
   quack(vol = 1) {
     const ctx = this.ready();

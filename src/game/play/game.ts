@@ -68,6 +68,7 @@ import { Bottle } from './bottle';
 import { LIE_TIME, Towel } from './towel';
 import { IceCart } from './iceCart';
 import { Flags } from './flags';
+import { VOLLEY_STICKER, Volley } from './volley';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -226,6 +227,8 @@ export interface GameEvents {
   onShell?(found: number, total: number, border: boolean): void;
   /** The message in a bottle was opened: which note is in it. */
   onBottle?(note: number): void;
+  /** Beach volleyball: the ball went over the net (n in a row). */
+  onVolley?(n: number): void;
   /** Desert race finished. */
   /** Fishing: caught something (`isNew` = first of its kind). */
   onFish?(fish: (typeof FISH)[number], isNew: boolean): void;
@@ -331,6 +334,7 @@ export class Game {
   private towel?: Towel;
   private iceCart?: IceCart;
   private flags?: Flags;
+  private volley?: Volley;
   /** Lying on the beach towel (seconds so far), looking up at the sky. */
   private lying: number | null = null;
   /** How far today's sandcastle is built (0 when not started today). */
@@ -672,6 +676,8 @@ export class Game {
     this.scene.add(this.iceCart.mesh);
     this.flags = new Flags();
     this.scene.add(this.flags.group);
+    this.volley = new Volley();
+    this.scene.add(this.volley.group);
     { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
@@ -3211,6 +3217,15 @@ export class Game {
       const pl = this.player, walker = this.mode === 'walking' && !this.ride && pl ? pl : null;
       this.iceCart?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position, walker);
       this.flags?.update(dt);
+      if (this.volley) {
+        const r = this.volley.update(dt, walker && !walker.swimming ? walker : null);
+        if (r === 'bump') sounds.pok();
+        if (r === 'over') {
+          const n = this.volley.streak;
+          this.events.onVolley?.(n);
+          if (n === VOLLEY_STICKER) { sounds.coin(); awardSticker('volley'); }
+        }
+      }
       // The first time you walk under the beach flags: a sticker.
       if (walker && this.flags?.under(walker.x, walker.z) && !this.profile.stickers.includes('flags')) { this.events.onMessage('flagsSeen'); awardSticker('flags'); }
     }
@@ -3491,6 +3506,7 @@ export class Game {
     this.towel?.dispose();
     this.iceCart?.dispose();
     this.flags?.dispose();
+    this.volley?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
