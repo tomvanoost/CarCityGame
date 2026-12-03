@@ -64,6 +64,25 @@ function withWorldPos(shader: THREE.WebGLProgramParametersWithUniforms) {
 /** How dark it is (0 = day / dusk, 1 = night): lit windows glow in the building shaders. Set by the game. */
 export const NIGHT = { value: 0 };
 
+/**
+ * Sunrise / sunset on the buildings: walls facing the low sun glow warm orange-pink, the sides away from it
+ * turn a little cooler blue. Added after the lighting in the building shaders (needs uSunDir and uNight).
+ */
+const SUNSET_GLOW = /* glsl */ `
+  {
+    float lowSunG = (1.0 - smoothstep(0.18, 0.6, uSunDir.y)) * smoothstep(-0.05, 0.05, uSunDir.y) * (1.0 - uNight);
+    if (lowSunG > 0.01) {
+      vec3 fN = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+      float side = 1.0 - abs(fN.y); // walls, not roofs
+      float facing = max(dot(normalize(fN.xz + vec2(1e-4)), normalize(uSunDir.xz + vec2(1e-4))), 0.0);
+      float k = lowSunG * side;
+      // (The low sun itself is weak, so the glow is added as warm light; the shade side gets cooler.)
+      reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.45, 0.98, 0.78), k * facing);
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.48, 0.3) * 0.55 * k * facing;
+      reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.84, 0.9, 1.1), k * (1.0 - facing) * 0.7);
+    }
+  }`;
+
 export function createBatchMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 });
   mat.onBeforeCompile = (shader) => {
@@ -111,6 +130,7 @@ export function createBatchMaterial() {
         // Soft "ambient occlusion" near the ground: buildings and trees look grounded.
         diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.15, 2.6, vWorld.y));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.07, glassM);\nroughnessFactor = mix(roughnessFactor, 0.6, roofM);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${SUNSET_GLOW}`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.8, glassM * (1.0 - step(0.88, cell)));')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // At night some windows are lit (warm, a few cooler white): almost all shop windows at street
@@ -130,7 +150,7 @@ export function createBatchMaterial() {
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.15, 0.6) * (through * 0.95 + rim * 0.28) * sunUp * leafM;
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityBatch4';
+  mat.customProgramCacheKey = () => 'cityBatch5';
   return mat;
 }
 
@@ -433,11 +453,13 @@ export function createTowerMaterial() {
   mat.onBeforeCompile = (shader) => {
     withWorldPos(shader);
     shader.uniforms.uNight = NIGHT;
+    shader.uniforms.uSunDir = { value: SKY.sunDir };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvWN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);\nvTower = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;\nuniform float uNight;\nfloat litWin = 0.0, litTint = 0.0;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vTower;\nuniform float uNight;\nuniform vec3 uSunDir;\nfloat litWin = 0.0, litTint = 0.0;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${SUNSET_GLOW}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float glass = 0.0;
         // Round the tower id: interpolated varyings differ slightly per pixel, and a hash
@@ -502,7 +524,7 @@ export function createTowerMaterial() {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, glass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.6, 0.25), vec3(0.75, 0.78, 0.82), step(0.75, fract(litTint * 3.7))) * litWin * uNight * 0.42;');
   };
-  mat.customProgramCacheKey = () => 'cityTower3';
+  mat.customProgramCacheKey = () => 'cityTower4';
   return mat;
 }
 
