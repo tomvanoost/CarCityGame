@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Measure the frame again** (performance): repeat the 4× CPU throttle profile (spawn, park, lake)
-  after the shadow and grass changes; write the new numbers next to the old ones in PROGRESS.md and pick
-  the biggest remaining cost as the next performance step.
-
 - [ ] **Sandcastle on the beach** (feature): on the lake beach press "🏰 Zandkasteel bouwen" to build a
   little sandcastle in three steps (a mound, towers, a flag), which stays for the day; a 🏰 sticker. One
   small merged mesh. NL + EN, works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Sun glint on the water at the beach** (graphics): when you stand on the beach at midday, a bright
   sparkly sun path on the lake towards the sun (like the moon path, but warm and stronger), in the water
   shader; no extra draw calls.
+
+- [ ] **Far traffic at half rate** (performance): traffic is the biggest game-logic cost (~1 ms per frame
+  at 4× throttle); update the cars beyond ~120 m every other frame (catching up the time, no visible
+  stutter at that distance) and measure traffic ms before / after.
 
 (Add new ideas here, in order, for the next runs.)
