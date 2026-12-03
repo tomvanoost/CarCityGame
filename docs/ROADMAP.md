@@ -23,15 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Kite festival flags on the beach** (feature): a row of colorful pennant flags on a line between two poles by the
-  beach stand, fluttering in the wind (vertex shader), and a "🎏 Vlaggetjes" sticker when you walk under them for
-  the first time. One InstancedMesh. NL + EN; works with touch and controllers.
-
 - [ ] **Cheaper water far away** (performance): the water shader does a lot per pixel (waves, glitter, sun path,
   foam, wet sand) and the lake fills much of the screen at the beach; skip the glitter / sun-path / foam work
   beyond ~150 m (where it can't be seen anyway) and measure the beach frame before / after.
 
 - [ ] **Sunset glow on the buildings** (graphics): at sunset the sides of the buildings facing the low sun get a warm
   orange-pink tint (and the other sides a cooler blue), in the batch / tower shaders; no extra draw calls.
+
+- [ ] **Beach volleyball** (feature): a small net on the sand with a soft beach ball; walk into the ball to bump it
+  over the net (like the park football, but it bounces high and slow); every time it goes over, a happy "pok" and a
+  counter, and a 🏐 sticker at 5 in a row. One small merged mesh + the ball. NL + EN; works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

@@ -67,6 +67,7 @@ import { SHELL_COUNT, SHELLS_FOR_BORDER, Shells } from './shells';
 import { Bottle } from './bottle';
 import { LIE_TIME, Towel } from './towel';
 import { IceCart } from './iceCart';
+import { Flags } from './flags';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -242,7 +243,7 @@ export interface GameEvents {
   /** Player walked into the house/apartment. */
   onPlace(place: 'home' | 'apartment' | 'iceCream' | 'supermarket' | 'petShop' | 'paintShop' | 'bakery' | 'library' | 'garden' | 'reading'): void;
   /** Short message (i18n key + optional number). */
-  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored' | 'owlSeen' | 'rainbowKite' | 'castle1' | 'castle2' | 'castle3' | 'castleDone' | 'lieDown', n?: number): void;
+  onMessage(key: 'needMoney' | 'freeFuel' | 'fuelEmpty' | 'arrived' | 'washed' | 'fishWait' | 'fishGone' | 'dented' | 'fireworksEvening' | 'floatBought' | 'kiteBought' | 'harvested' | 'gardenGrowing' | 'treasureMapGot' | 'treasureHave' | 'treasureNextWeek' | 'picnicNeed' | 'huntStart' | 'huntDone' | 'kiteContestStart' | 'kiteWon' | 'treehouseUp' | 'iceSkate' | 'hotChocBought' | 'snowmanDone' | 'feederBought' | 'flowersBought' | 'flowersGiven' | 'booksTaken' | 'booksReturned' | 'breadTaken' | 'breadDelivered' | 'postcardBought' | 'postcardSent' | 'eggsTaken' | 'eggsDelivered' | 'windowBoxBought' | 'gardenWatered' | 'applesPicked' | 'applesTomorrow' | 'lemonadeBought' | 'lemonadeClosed' | 'duckBreadTaken' | 'ducksFed' | 'hopDone' | 'chalk_sun' | 'chalk_flower' | 'chalk_house' | 'chalk_car' | 'ballChamp' | 'goalScored' | 'owlSeen' | 'rainbowKite' | 'castle1' | 'castle2' | 'castle3' | 'castleDone' | 'lieDown' | 'flagsSeen', n?: number): void;
   /** Multiplayer: someone joined / left the server, or we reached the player we navigated to. */
   onPlayer?(kind: 'joined' | 'left' | 'found', name: string): void;
   /** Photo mode: the interact key / controller A was pressed (take the picture). */
@@ -329,6 +330,7 @@ export class Game {
   private bottle?: Bottle;
   private towel?: Towel;
   private iceCart?: IceCart;
+  private flags?: Flags;
   /** Lying on the beach towel (seconds so far), looking up at the sky. */
   private lying: number | null = null;
   /** How far today's sandcastle is built (0 when not started today). */
@@ -668,6 +670,8 @@ export class Game {
     this.iceCart = new IceCart();
     this.iceCart.onBell = (vol) => sounds.cartBell(vol);
     this.scene.add(this.iceCart.mesh);
+    this.flags = new Flags();
+    this.scene.add(this.flags.group);
     { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
@@ -3206,6 +3210,9 @@ export class Game {
     {
       const pl = this.player, walker = this.mode === 'walking' && !this.ride && pl ? pl : null;
       this.iceCart?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position, walker);
+      this.flags?.update(dt);
+      // The first time you walk under the beach flags: a sticker.
+      if (walker && this.flags?.under(walker.x, walker.z) && !this.profile.stickers.includes('flags')) { this.events.onMessage('flagsSeen'); awardSticker('flags'); }
     }
     if (this.lying !== null) {
       this.lying += dt;
@@ -3483,6 +3490,7 @@ export class Game {
     this.bottle?.dispose();
     this.towel?.dispose();
     this.iceCart?.dispose();
+    this.flags?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
