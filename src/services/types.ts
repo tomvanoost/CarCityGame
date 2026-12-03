@@ -87,6 +87,8 @@ export interface PlayerProfile {
   /** Kite contests won, and the rainbow kite (a gift for the third win). */
   kiteWins?: number;
   rainbowKite?: boolean;
+  /** Today's sandcastle on the beach (day, and how many building steps are done). */
+  sandcastle?: { day: string; step: number } | null;
   /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
   applesDay?: string;
   /** Today's chalk picture by the hopscotch (day, and which of the four). */

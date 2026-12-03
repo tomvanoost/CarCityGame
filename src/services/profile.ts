@@ -115,6 +115,7 @@ export function normalizeProfile(raw: Partial<PlayerProfile>, fallbackName: stri
   p.kiteDay = typeof p.kiteDay === 'string' ? p.kiteDay : '';
   p.kiteWins = typeof p.kiteWins === 'number' ? p.kiteWins : 0;
   p.rainbowKite = p.rainbowKite === true;
+  p.sandcastle = p.sandcastle && typeof p.sandcastle.day === 'string' && typeof p.sandcastle.step === 'number' ? { day: p.sandcastle.day, step: Math.min(3, p.sandcastle.step) } : null;
   p.applesDay = typeof p.applesDay === 'string' ? p.applesDay : '';
   p.chalk = p.chalk && typeof p.chalk.day === 'string' && typeof p.chalk.pic === 'number' ? { day: p.chalk.day, pic: p.chalk.pic % 4 } : null;
   p.quizRight = toArray(raw.quizRight, []).map(Number).filter((n) => n > 0);
