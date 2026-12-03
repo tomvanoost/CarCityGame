@@ -69,7 +69,7 @@ import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasur
 import { HORNS, isHorn, type HornId } from '../horns';
 import { MAX_DENTS, REPAIR_PRICE, addDentMesh, clearDents, dentCount, findDent } from '../vehicles/dents';
 import { CHECKPOINTS, MEDAL_PRIZE, RaceTrack, medalFor, type Medal } from './raceTrack';
-import { BALLOON, BIG_DUNE, PETTING, RACE } from '../city/outskirts';
+import { BALLOON, BIG_DUNE, PETTING, RACE, swimDepth } from '../city/outskirts';
 import { BITE_TIME, FISH, FISH_SPOT, FLOAT, FishingJetty, randomFish, rodGeometry } from './fishing';
 import { missionDay, todaysMissions, type Mission, type MissionId } from '../missions';
 import { PLATE_PRICE, applyNeon, applyPlate, applyRims, applySpoiler, applyStripe, glintSpots } from '../vehicles/carStyle';
@@ -379,6 +379,9 @@ export class Game {
   /** The duck float around your waist (shown while swimming, if you have one). */
   private floatMesh?: THREE.Mesh;
   private wasSwimming = false;
+  /** Paddling in the lake's shallows: time to the next splash ring, and which foot. */
+  private paddleT = 0;
+  private paddleFoot = 1;
   private coins?: Coins;
   private raceTrack?: RaceTrack;
   private jetty?: FishingJetty;
@@ -3182,6 +3185,19 @@ export class Game {
       const pl = this.player, walking = this.mode === 'walking' && !this.ride && !this.paused && pl && !pl.swimming;
       const hit = this.splashes.step(walking ? pl : null);
       if (hit) this.rainRipples?.stepRing(hit.x, hit.y, hit.z);
+      // Paddling at the lake's edge (in the water but not deep enough to swim): a ring at each step
+      // and a soft splash.
+      const wading = walking && pl.speed > 0.4 && swimDepth(pl.x, pl.z) > 0.04;
+      this.paddleT -= dt;
+      if (wading && this.paddleT <= 0) {
+        this.paddleT = pl.speed > 4 ? 0.28 : 0.4;
+        this.paddleFoot = -this.paddleFoot;
+        const s = this.paddleFoot * 0.15;
+        const fx = pl.x + Math.cos(pl.heading) * s, fz = pl.z - Math.sin(pl.heading) * s;
+        this.rainRipples?.stepRing(fx, 0.02, fz);
+        this.splashes.kick(fx, 0.02, fz);
+        sounds.paddle();
+      }
     }
     // Driving (a car, or a bike / scooter) your shadow is part of the vehicle's own projected shadow
     // (the bike's shape includes the rider), so the avatar casts none then.

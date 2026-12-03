@@ -510,6 +510,15 @@ class Sounds {
     this.tone(ctx, 'sine', 220, t, 0.12, 0.05, 120);
   }
 
+  /** A small soft splash: a foot stepping into shallow water (a little different every time). */
+  paddle() {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const t = ctx.currentTime, k = 0.8 + Math.random() * 0.4;
+    this.noise(ctx, t, 0.18, 0.05, 'lowpass', 1100 * k, 0.8, 0.008, 400);
+    this.noise(ctx, t + 0.03, 0.12, 0.02, 'highpass', 2800 * k, 0.6, 0.01);
+  }
+
   /** A firework bursting far away: a soft low pop and a quiet crackle (k: 0..1, how close / loud). */
   firework(k = 1) {
     const ctx = this.ready();

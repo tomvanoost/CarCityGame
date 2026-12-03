@@ -106,6 +106,14 @@ export class Splashes {
     return { x: walker.x, y: walker.y, z: walker.z };
   }
 
+  /** Paddling in shallow water: a few small drops kicked up around your foot at (x, z), water level y. */
+  kick(x: number, y: number, z: number) {
+    for (let k = 0; k < 7; k++) {
+      const ang = Math.random() * Math.PI * 2;
+      this.emit(y, x, z, 0, 0, 1, Math.cos(ang), Math.sin(ang), 0.36);
+    }
+  }
+
   /** Watering can: a shower of drops falling on the area around (x, z) (a few square meters). */
   sprinkle(x: number, y: number, z: number, size = 1.6) {
     for (let k = 0; k < 40; k++) {
