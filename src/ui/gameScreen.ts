@@ -351,6 +351,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'openTreasure' ? `💎 ${t('openTreasure')}`
         : c.kind === 'buyFloat' ? `🦆 ${t('buyFloat')} ${euro(c.price)}`
         : c.kind === 'iceTruck' ? `🍦 ${t('iceTruck')}`
+        : c.kind === 'iceCart' ? `🍦 ${t('iceCart')}`
         : c.kind === 'buyKite' ? `🪁 ${t('buyKite')} ${euro(c.price)}`
         : c.kind === 'fireworks' ? `🎆 ${t('fireworks')} ${euro(c.price)}`
         : c.kind === 'feed' ? `🥕 ${t('feedAnimal')} ${ANIMAL_EMOJI[c.animal]} ${euro(c.price)}`

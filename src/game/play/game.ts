@@ -66,6 +66,7 @@ import { SANDCASTLE_STEPS, Sandcastle } from './sandcastle';
 import { SHELL_COUNT, SHELLS_FOR_BORDER, Shells } from './shells';
 import { Bottle } from './bottle';
 import { LIE_TIME, Towel } from './towel';
+import { IceCart } from './iceCart';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -124,7 +125,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' } | { kind: 'hopscotch' } | { kind: 'chalk' } | { kind: 'sandcastle'; step: number } | { kind: 'bottle' } | { kind: 'lie'; down: boolean };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' } | { kind: 'hopscotch' } | { kind: 'chalk' } | { kind: 'sandcastle'; step: number } | { kind: 'bottle' } | { kind: 'lie'; down: boolean } | { kind: 'iceCart' };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -327,6 +328,7 @@ export class Game {
   private shells?: Shells;
   private bottle?: Bottle;
   private towel?: Towel;
+  private iceCart?: IceCart;
   /** Lying on the beach towel (seconds so far), looking up at the sky. */
   private lying: number | null = null;
   /** How far today's sandcastle is built (0 when not started today). */
@@ -663,6 +665,9 @@ export class Game {
     this.scene.add(this.bottle.mesh);
     this.towel = new Towel();
     this.scene.add(this.towel.mesh);
+    this.iceCart = new IceCart();
+    this.iceCart.onBell = (vol) => sounds.cartBell(vol);
+    this.scene.add(this.iceCart.mesh);
     { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
@@ -2000,6 +2005,7 @@ export class Game {
     if (this.carry === 'bread' && this.mode === 'walking' && near(L.pois.iceCream.front)) return { kind: 'deliverBread' };
     if (near(L.pois.iceCream.front)) return { kind: 'iceCream', price: ICE_CREAM_PRICE };
     if (this.iceTruck?.isParked && near(this.iceTruck.hatch)) return { kind: 'iceTruck' };
+    if (this.iceCart?.open && this.mode === 'walking' && Math.hypot(p.x - this.iceCart.hatch.x, p.z - this.iceCart.hatch.z) < 2) return { kind: 'iceCart' };
     // Books to bring back: put them in the return box.
     if (this.carry === 'books' && this.mode === 'walking' && Math.hypot(p.x - L.pois.bookDrop.front.x, p.z - L.pois.bookDrop.front.z) < 2.4) return { kind: 'returnBooks' };
     if (near(L.pois.postOffice.front)) return { kind: 'treasureMap', postcard: this.carry ? undefined : POSTCARD_PRICE };
@@ -2078,6 +2084,7 @@ export class Game {
       case 'home':
       case 'apartment':
       case 'iceTruck':
+      case 'iceCart':
         this.paused = true;
         this.events.onPlace('iceCream');
         break;
@@ -3196,6 +3203,10 @@ export class Game {
     this.lakeLights?.update(dt, this.camera.position);
     this.rainRipples?.update(dt, this.camera.position, this.weather?.amount ?? 0, !!this.icePond?.frozen);
     this.bottle?.update(dt);
+    {
+      const pl = this.player, walker = this.mode === 'walking' && !this.ride && pl ? pl : null;
+      this.iceCart?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position, walker);
+    }
     if (this.lying !== null) {
       this.lying += dt;
       if (this.lying > LIE_TIME || this.mode !== 'walking' || this.ride) this.getUp();
@@ -3471,6 +3482,7 @@ export class Game {
     this.shells?.dispose();
     this.bottle?.dispose();
     this.towel?.dispose();
+    this.iceCart?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();

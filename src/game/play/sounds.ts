@@ -389,6 +389,17 @@ class Sounds {
     }
   }
 
+  /** The beach ice cream cart's little hand bell: a few bright "ting"s (vol 0..1 by distance). */
+  cartBell(vol = 1) {
+    const ctx = this.ready();
+    if (!ctx || vol <= 0.02) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      this.tone(ctx, 'sine', 2350, t + i * 0.16, 0.35, 0.035 * vol, 2300);
+      this.tone(ctx, 'sine', 5600, t + i * 0.16, 0.18, 0.01 * vol);
+    }
+  }
+
   /** A happy duck quack: two short nasal honks. */
   quack(vol = 1) {
     const ctx = this.ready();

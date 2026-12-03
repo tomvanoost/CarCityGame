@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Ice cream cart on the beach** (feature): in the afternoon a little ice cream cart rides slowly along the beach
-  path ringing a soft bell; walk up and press "🍦 IJsje" to buy a cone (uses the existing ice cream treat), so the
-  beach has its own treat. One merged mesh. NL + EN; works with touch and controllers.
-
 - [ ] **Kite festival flags on the beach** (feature): a row of colorful pennant flags on a line between two poles by the
   beach stand, fluttering in the wind (vertex shader), and a "🎏 Vlaggetjes" sticker when you walk under them for
   the first time. One InstancedMesh. NL + EN; works with touch and controllers.
@@ -34,5 +30,8 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Cheaper water far away** (performance): the water shader does a lot per pixel (waves, glitter, sun path,
   foam, wet sand) and the lake fills much of the screen at the beach; skip the glitter / sun-path / foam work
   beyond ~150 m (where it can't be seen anyway) and measure the beach frame before / after.
+
+- [ ] **Sunset glow on the buildings** (graphics): at sunset the sides of the buildings facing the low sun get a warm
+  orange-pink tint (and the other sides a cooler blue), in the batch / tower shaders; no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)
