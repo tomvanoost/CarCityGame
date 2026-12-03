@@ -364,6 +364,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'feedDucks' ? `🦆 ${t('feedDucks')}`
         : c.kind === 'hopscotch' ? `🦘 ${t('hopscotch')}`
         : c.kind === 'chalk' ? `🖍️ ${t('chalkDraw')}`
+        : c.kind === 'lie' ? (c.down ? `🧍 ${t('lieUp')}` : `🏖️ ${t('lieOn')}`)
         : c.kind === 'bottle' ? `🍾 ${t('bottleOpen')}`
         : c.kind === 'sandcastle' ? `🏰 ${t(c.step >= 3 ? 'castleReady' : c.step ? 'castleMore' : 'castleBuild')}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`

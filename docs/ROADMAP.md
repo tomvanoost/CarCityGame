@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Beach towel and parasol** (feature): a striped beach towel and a parasol on the sand by the beach stand;
-  press "🏖️ Liggen" to lie down on the towel for a moment (the camera looks up at the sky and clouds), then you get
-  up again. One merged mesh. NL + EN; works with touch and controllers.
-
 - [ ] **Clouds drifting shadows** (graphics): soft, big cloud shadows that slowly slide over the city and the
   countryside on cloudy days (a moving noise pattern darkening the ground in the terrain / road / batch shaders);
   no extra draw calls.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Measure a drive through the city** (performance): drive the car a fixed route for 20 s at 4× throttle and
   log frame times (median, 95th percentile, worst), to see how often the shadow redraws and LOD swaps cause
   hitches while moving; note the numbers and the worst spike's cause.
+
+- [ ] **Ice cream cart on the beach** (feature): in the afternoon a little ice cream cart rides slowly along the beach
+  path ringing a soft bell; walk up and press "🍦 IJsje" to buy a cone (uses the existing ice cream treat), so the
+  beach has its own treat. One merged mesh. NL + EN; works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
