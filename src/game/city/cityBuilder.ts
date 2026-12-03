@@ -238,13 +238,15 @@ function boxLod(m: CityModel): THREE.BufferGeometry {
 class LodBatch {
   mesh: THREE.BatchedMesh;
   private ids = new Map<string, [number, number, number]>();
-  private inst: { x: number; z: number; lod0: number; lod1: number; box: number; state: number }[] = [];
+  private inst: { x: number; z: number; lod0: number; lod1: number; box: number; state: number; small: boolean }[] = [];
+  private sizes = new Map<string, THREE.Vector3>();
 
   /** boxes: also add a plain box version of every model (for buildings far away). */
   constructor(models: CityModel[], instances: number, material: THREE.Material, boxes = false) {
     let verts = 0, idx = 0;
     const boxGeos = new Map<string, THREE.BufferGeometry>();
     for (const m of models) {
+      this.sizes.set(m.name, m.size);
       if (boxes) boxGeos.set(m.name, boxLod(m));
       verts += m.lod0.getAttribute('position').count + (m.lod1?.getAttribute('position').count ?? 0) + (boxes ? 24 : 0);
       idx += m.lod0.getIndex()!.count + (m.lod1?.getIndex()!.count ?? 0) + (boxes ? 36 : 0);
@@ -271,7 +273,8 @@ class LodBatch {
     );
     this.mesh.setMatrixAt(id, m);
     this.mesh.setColorAt(id, new THREE.Color(color ?? '#ffffff'));
-    this.inst[id] = { x: p.x, z: p.z, lod0, lod1, box, state: 0 };
+    const sz = this.sizes.get(p.model)!, small = sz.y * p.scale < 2.5 && Math.max(sz.x, sz.z) * p.scale < 2.5;
+    this.inst[id] = { x: p.x, z: p.z, lod0, lod1, box, state: 0, small };
   }
 
   /** The instance standing at (x, z), to tip it over (null if none). */
@@ -279,6 +282,34 @@ class LodBatch {
     const id = this.inst.findIndex((q) => q && Math.abs(q.x - x) < 0.3 && Math.abs(q.z - z) < 0.3);
     if (id < 0) return null;
     return { get: (out) => { this.mesh.getMatrixAt(id, out); }, set: (m) => { this.mesh.setMatrixAt(id, m); } };
+  }
+
+  /**
+   * Lighter shadows: in the shadow pass (redrawn when you move 3 m), instances further than `boxBeyond`
+   * from the camera cast the shadow of their plain box, and small ones (under 2.5 m) further than
+   * `smallBeyond` cast none (at that distance their shadow is a few texels). Swapped just for working out
+   * the shadow pass's draw list and put back right away, so the normal view never sees it.
+   */
+  shadowLite(boxBeyond: number, smallBeyond: number) {
+    const lb = this, mesh = this.mesh, proto = THREE.BatchedMesh.prototype.onBeforeShadow;
+    const b2 = boxBeyond * boxBeyond, s2 = smallBeyond * smallBeyond, changed: number[] = [];
+    mesh.onBeforeShadow = function (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) {
+      const cx = camera.position.x, cz = camera.position.z;
+      changed.length = 0;
+      for (let i = 0; i < lb.inst.length; i++) {
+        const it = lb.inst[i];
+        if (!it || it.state === 2) continue;
+        const dx = it.x - cx, dz = it.z - cz, d2 = dx * dx + dz * dz;
+        if (it.small && d2 > s2) { mesh.setVisibleAt(i, false); changed.push(i); }
+        else if (it.box >= 0 && it.state !== 3 && d2 > b2) { mesh.setGeometryIdAt(i, it.box); changed.push(i); }
+      }
+      proto.call(this, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
+      for (const i of changed) {
+        const it = lb.inst[i];
+        mesh.setVisibleAt(i, true);
+        mesh.setGeometryIdAt(i, it.state === 0 ? it.lod0 : it.state === 1 ? it.lod1 : it.box);
+      }
+    };
   }
 
   /** state: 0 = detailed, 1 = light, 3 = box, 2 = hidden. boxDist: from here on a plain box (Infinity = never). */
@@ -375,6 +406,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   const nature = new LodBatch(nModels, oldNature.length + layout.props.length, batchMat);
   for (const p of oldNature) nature.add(p, groundY(p));
   for (const p of layout.props) nature.add(p, top);
+  buildings.shadowLite(70, Infinity);
   group.add(track(buildings.mesh), track(nature.mesh));
   const shadows = groundShadows(layout, models, groundY, track);
   group.add(shadows.group);
