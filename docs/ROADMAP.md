@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lighter shadows for the street props** (performance): the nature/props batch is now the biggest part of
-  the shadow pass (~50 k triangles at spawn and park); find which models cost most there (trees near you?) and
-  give them a cheaper shadow (their light LOD, or a shadow-only simple shape), measuring before / after.
-
 - [ ] **Beach towel and parasol** (feature): a striped beach towel and a parasol on the sand by the beach stand;
   press "🏖️ Liggen" to lie down on the towel for a moment (the camera looks up at the sky and clouds), then you get
   up again. One merged mesh. NL + EN; works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Clouds drifting shadows** (graphics): soft, big cloud shadows that slowly slide over the city and the
   countryside on cloudy days (a moving noise pattern darkening the ground in the terrain / road / batch shaders);
   no extra draw calls.
+
+- [ ] **Measure a drive through the city** (performance): drive the car a fixed route for 20 s at 4× throttle and
+  log frame times (median, 95th percentile, worst), to see how often the shadow redraws and LOD swaps cause
+  hitches while moving; note the numbers and the worst spike's cause.
 
 (Add new ideas here, in order, for the next runs.)

@@ -287,12 +287,13 @@ class LodBatch {
   /**
    * Lighter shadows: in the shadow pass (redrawn when you move 3 m), instances further than `boxBeyond`
    * from the camera cast the shadow of their plain box, and small ones (under 2.5 m) further than
-   * `smallBeyond` cast none (at that distance their shadow is a few texels). Swapped just for working out
+   * `smallBeyond` cast none (at that distance their shadow is a few texels), and detailed ones further than
+   * `lightBeyond` cast the shadow of their light version. Swapped just for working out
    * the shadow pass's draw list and put back right away, so the normal view never sees it.
    */
-  shadowLite(boxBeyond: number, smallBeyond: number) {
+  shadowLite(boxBeyond: number, smallBeyond: number, lightBeyond = Infinity) {
     const lb = this, mesh = this.mesh, proto = THREE.BatchedMesh.prototype.onBeforeShadow;
-    const b2 = boxBeyond * boxBeyond, s2 = smallBeyond * smallBeyond, changed: number[] = [];
+    const b2 = boxBeyond * boxBeyond, s2 = smallBeyond * smallBeyond, l2 = lightBeyond * lightBeyond, changed: number[] = [];
     mesh.onBeforeShadow = function (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) {
       const cx = camera.position.x, cz = camera.position.z;
       changed.length = 0;
@@ -302,6 +303,7 @@ class LodBatch {
         const dx = it.x - cx, dz = it.z - cz, d2 = dx * dx + dz * dz;
         if (it.small && d2 > s2) { mesh.setVisibleAt(i, false); changed.push(i); }
         else if (it.box >= 0 && it.state !== 3 && d2 > b2) { mesh.setGeometryIdAt(i, it.box); changed.push(i); }
+        else if (it.lod1 >= 0 && it.state === 0 && d2 > l2) { mesh.setGeometryIdAt(i, it.lod1); changed.push(i); }
       }
       proto.call(this, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
       for (const i of changed) {
@@ -407,6 +409,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   for (const p of oldNature) nature.add(p, groundY(p));
   for (const p of layout.props) nature.add(p, top);
   buildings.shadowLite(70, Infinity);
+  nature.shadowLite(Infinity, Infinity, 30);
   group.add(track(buildings.mesh), track(nature.mesh));
   const shadows = groundShadows(layout, models, groundY, track);
   group.add(shadows.group);
