@@ -539,9 +539,13 @@ export function createWaterMaterial() {
         // Waves lapping at the beach: the water's edge slides up the sand and back every few seconds (at a
         // different moment along the shore); beyond it the (slightly bigger) lake mesh is cut away.
         float inStream = step(${STREAM.x0 - 1}.0, vWorld.x) * step(vWorld.x, ${STREAM.x1 + 1}.0) * step(vWorld.z, ${STREAM.z1 + 14}.0);
-        float shoreA = atan(vWorld.z - uLake.y, vWorld.x - uLake.x);
-        float washPh = shoreA * 23.0 + vnoise(vWorld.xz * 0.05) * 5.0;
-        float wash = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin(uTime * 0.8 + washPh));
+        // (Only near the shore: out on the lake the moving edge changes nothing.)
+        float washPh = 0.0, wash = 0.0;
+        if (shoreM < 12.0) {
+          float shoreA = atan(vWorld.z - uLake.y, vWorld.x - uLake.x);
+          washPh = shoreA * 23.0 + vnoise(vWorld.xz * 0.05) * 5.0;
+          wash = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin(uTime * 0.8 + washPh));
+        }
         // Behind a wave that just pulled back the sand stays wet (darker, shiny) for a couple of seconds:
         // how far the water reached a moment ago, drying from the top down.
         float wetSand = 0.0;
@@ -559,7 +563,8 @@ export function createWaterMaterial() {
         }
         shoreM += wash * (1.0 - inStream) * step(lakeE, 1.05); // the foam follows the moving edge
         if (wetSand > 0.0) shoreM = 99.0; // (no foam on the wet sand)
-        float roll = smoothstep(0.82, 1.0, sin(shoreM * 0.9 + uTime * 1.3 + vnoise(vWorld.xz * 0.15) * 4.0));
+        float roll = 0.0;
+        if (shoreM < 9.0) roll = smoothstep(0.82, 1.0, sin(shoreM * 0.9 + uTime * 1.3 + vnoise(vWorld.xz * 0.15) * 4.0));
         float foam = onLake * (roll * (1.0 - smoothstep(0.0, 9.0, shoreM)) * 0.45 + (1.0 - smoothstep(0.0, 1.6, shoreM)) * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), clamp(foam, 0.0, 0.85));
         // Looking across the water at a low angle it takes the sky's horizon color.
@@ -568,10 +573,14 @@ export function createWaterMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.95, 0.5, wetSand), step(0.001, wetSand));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Waves in world space: slow big swells + quick small ripples (fading with distance).
-        float near = 1.0 - smoothstep(50.0, 240.0, length(vWorld.xz - cameraPosition.xz));
+        // (Far away the small details below are skipped: they can't be seen there, and the lake can fill
+        // half the screen at the beach, so every pixel counts on a tablet.)
+        float camD = length(vWorld.xz - cameraPosition.xz);
+        float near = 1.0 - smoothstep(50.0, 240.0, camD);
         vec2 wp = vWorld.xz;
         float s1 = vnoise(wp * 0.07 + uTime * vec2(0.05, 0.03)), s2 = vnoise(wp * 0.07 + vec2(5.2, 1.3) - uTime * 0.04);
-        float r1 = vnoise(wp * 0.55 + uTime * 0.35), r2 = vnoise(wp * 0.7 - uTime * 0.3 + 7.1);
+        float r1 = 0.5, r2 = 0.5;
+        if (near > 0.0) { r1 = vnoise(wp * 0.55 + uTime * 0.35); r2 = vnoise(wp * 0.7 - uTime * 0.3 + 7.1); }
         vec3 waterN = normalize(vec3((s1 - 0.5) * 0.22 + (r1 - 0.5) * 0.3 * near, 1.0, (s2 - 0.5) * 0.22 + (r2 - 0.5) * 0.3 * near));
         normal = normalize((viewMatrix * vec4(waterN, 0.0)).xyz);
         // Lean the surface a little towards the viewer: at low angles calm water would mirror the pale
@@ -580,20 +589,26 @@ export function createWaterMaterial() {
         if (wetSand > 0.0) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // flat sand`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Sun glitter: tiny facets that catch the sun twinkle on its reflection path.
-        vec3 glintN = normalize(waterN + vec3(vnoise(wp * 3.1 + uTime * 1.7) - 0.5, 0.0, vnoise(wp * 2.7 - uTime * 1.5 + 3.3) - 0.5) * 0.35);
-        float glint = pow(max(dot(reflect(-toCam, glintN), normalize(uSunDir)), 0.0), 300.0);
-        float twinkle = step(0.72, vnoise(wp * 2.3 + uTime * 2.2));
         float sunUp = smoothstep(-0.02, 0.12, uSunDir.y);
-        totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5 * (1.0 - step(0.001, wetSand));
+        if (camD < 150.0 && sunUp > 0.0) {
+          vec3 glintN = normalize(waterN + vec3(vnoise(wp * 3.1 + uTime * 1.7) - 0.5, 0.0, vnoise(wp * 2.7 - uTime * 1.5 + 3.3) - 0.5) * 0.35);
+          float glint = pow(max(dot(reflect(-toCam, glintN), normalize(uSunDir)), 0.0), 300.0);
+          if (glint > 0.001) {
+            float twinkle = step(0.72, vnoise(wp * 2.3 + uTime * 2.2));
+            totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5 * (1.0 - step(0.001, wetSand)) * (1.0 - smoothstep(110.0, 150.0, camD));
+          }
+        }
         // Daytime sun path on the lake: a warm, sparkly band of light on the water towards the sun. A wide
         // lobe around the mirrored sun (rippled water spreads it out), broken into glittering specks.
         float dayOn = sunUp * (1.0 - uNight) * (1.0 - smoothstep(0.1, 0.5, uWet)) * onLake;
         if (dayOn > 0.01) {
-          vec3 pN = normalize(waterN + vec3(vnoise(wp * 1.9 + uTime * 0.8) - 0.5, 0.0, vnoise(wp * 1.6 - uTime * 0.7 + 6.0) - 0.5) * 0.5);
+          float sunNear = 1.0 - smoothstep(40.0, 160.0, camD); // far off: a smooth glow instead of shimmering specks
+          vec3 pN = waterN;
+          if (sunNear > 0.0) pN = normalize(waterN + vec3(vnoise(wp * 1.9 + uTime * 0.8) - 0.5, 0.0, vnoise(wp * 1.6 - uTime * 0.7 + 6.0) - 0.5) * 0.5);
           float toSunR = max(dot(reflect(-toCam, pN), normalize(uSunDir)), 0.0);
           float lobe = smoothstep(0.82, 0.995, toSunR);
-          float specks = smoothstep(0.62, 0.9, vnoise(wp * 3.4 + uTime * 2.6)) * smoothstep(0.35, 0.7, vnoise(wp * 1.1 - uTime * 0.9 + 9.0));
-          float sunNear = 1.0 - smoothstep(40.0, 160.0, length(vWorld.xz - cameraPosition.xz)); // far off: a smooth glow instead of shimmering specks
+          float specks = 0.0;
+          if (sunNear > 0.0 && lobe > 0.0) specks = smoothstep(0.62, 0.9, vnoise(wp * 3.4 + uTime * 2.6)) * smoothstep(0.35, 0.7, vnoise(wp * 1.1 - uTime * 0.9 + 9.0));
           vec3 warm = mix(vec3(1.0, 0.86, 0.55), vec3(1.0, 0.97, 0.9), smoothstep(0.5, 0.8, uSunDir.y));
           totalEmissiveRadiance += warm * lobe * (0.25 + specks * 1.4 * sunNear) * dayOn;
         }
@@ -603,12 +618,14 @@ export function createWaterMaterial() {
         // Moonlight on the water: a soft silvery path towards the moon (at night the "sun" is the moon),
         // broken up by the ripples into a shimmer.
         if (starsOn > 0.01) {
-          vec3 mN = normalize(waterN + vec3(vnoise(wp * 0.9 + uTime * 0.5) - 0.5, 0.0, vnoise(wp * 0.8 - uTime * 0.45 + 4.0) - 0.5) * 0.22);
+          vec3 mN = waterN;
+          if (camD < 200.0) mN = normalize(waterN + vec3(vnoise(wp * 0.9 + uTime * 0.5) - 0.5, 0.0, vnoise(wp * 0.8 - uTime * 0.45 + 4.0) - 0.5) * 0.22);
           float toMoon = max(dot(reflect(-toCam, mN), normalize(uSunDir)), 0.0);
-          float path = pow(toMoon, 28.0) * (0.45 + 0.55 * smoothstep(0.35, 0.75, vnoise(wp * 1.7 + uTime * 0.9)));
+          float path = pow(toMoon, 28.0);
+          if (path > 0.001) path *= 0.45 + 0.55 * smoothstep(0.35, 0.75, vnoise(wp * 1.7 + uTime * 0.9));
           totalEmissiveRadiance += vec3(0.72, 0.78, 0.95) * path * starsOn * onLake * 0.9;
         }
-        if (starsOn > 0.01) {
+        if (starsOn > 0.01 && camD < 110.0) {
           vec3 rd = reflect(-toCam, normalize(waterN + vec3(vnoise(wp * 1.3 + uTime * 0.6) - 0.5, 0.0, vnoise(wp * 1.1 - uTime * 0.5 + 2.0) - 0.5) * 0.06));
           if (rd.y > 0.02) {
             vec2 sp = rd.xz / (rd.y + 0.25) * 34.0;
@@ -616,11 +633,11 @@ export function createWaterMaterial() {
             float h = starHash(cell);
             float star = step(0.975, h) * (1.0 - smoothstep(0.05, 0.22, length(f - (vec2(starHash(cell + 7.0), starHash(cell + 3.0)) - 0.5) * 0.5)));
             float tw = 0.5 + 0.5 * sin(uTime * (2.0 + h * 5.0) + h * 40.0);
-            float starNear = 1.0 - smoothstep(35.0, 110.0, length(vWorld.xz - cameraPosition.xz)); // far off they'd shimmer into dust
+            float starNear = 1.0 - smoothstep(35.0, 110.0, camD); // far off they'd shimmer into dust
             totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * star * tw * starsOn * onLake * starNear * 1.6;
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater8';
+  mat.customProgramCacheKey = () => 'cityWater9';
   return { mat, uTime };
 }
