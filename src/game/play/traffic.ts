@@ -34,6 +34,9 @@ type Seg =
   | { kind: 'line'; a: P; b: P; len: number }
   | { kind: 'curve'; p0: P; p1: P; p2: P; len: number; straight: boolean; dot: number; laneOut: number };
 
+/** Beyond this distance (m) traffic cars are updated every other frame. */
+const FAR_HALF_RATE = 120;
+
 interface Car {
   spec: VehicleSpec;
   /** The model shown now: the light one, or the detailed one when the car is close to you. */
@@ -56,6 +59,8 @@ interface Car {
   z: number;
   heading: number;
   waited: number;
+  /** Time skipped while far away and updated only every other frame (caught up on the next update). */
+  lag: number;
   holds: number;
   hasDriver: boolean;
   spin: number;
@@ -108,6 +113,7 @@ export class Traffic {
   private disposed = false;
 
   private detailTimer = 0;
+  private frame = 0;
 
   /** detailSlots: how many nearby cars may use the detailed model (0 on the fastest setting). */
   constructor(private graph: RoadGraph, count: number, private detailSlots = 2) {
@@ -222,7 +228,7 @@ export class Traffic {
     const car: Car = {
       spec, built, light: built, color, root, half: dims.length / 2, radius: dims.width / 2,
       from: 0, to: 0, seg: this.lineSeg(...this.graph.edges[0]), d: 0, speed: 0, x: 0, z: 0, heading: 0,
-      waited: 0, holds: -1, hasDriver: false, spin: 0, pull: 0, pullSide: 1, pullOff: 0, overtake: 0, signals, wipers, hazard: 0, lane: LANE,
+      waited: 0, lag: 0, holds: -1, hasDriver: false, spin: 0, pull: 0, pullSide: 1, pullOff: 0, overtake: 0, signals, wipers, hazard: 0, lane: LANE,
     };
     this.cars.push(car);
     this.group.add(root);
@@ -265,6 +271,7 @@ export class Traffic {
 
   update(dt: number, focus: P, player: Vehicle, walker: P | null, people: Pedestrians | undefined, siren = false) {
     this.simplifiedThisFrame = false;
+    this.frame++;
     // Build the pool gradually (one car per frame) so loading never stutters.
     if (this.pending > 0 && !this.building) {
       this.pending--;
@@ -278,7 +285,9 @@ export class Traffic {
     const peds = people?.obstacles() ?? [];
     const pc = { x: player.x, z: player.z, h: player.heading, half: player.length / 2, r: player.width / 2, v: Math.abs(player.speed) };
 
+    let ci = -1;
     for (const car of this.cars) {
+      ci++;
       if (!car.hasDriver && people?.ready) {
         const drv = people.makeDriver();
         if (drv) {
@@ -292,6 +301,12 @@ export class Traffic {
         }
       }
       if (Math.hypot(car.x - focus.x, car.z - focus.z) > 230) { car.root.visible = this.place(car, focus); continue; }
+      // Far cars (beyond ~120 m, a few pixels wide) only move every other frame, half of them on even and
+      // half on odd frames; the skipped time is caught up on the next update, so they keep their speed.
+      const away = Math.hypot(car.x - focus.x, car.z - focus.z);
+      if (away > FAR_HALF_RATE && (this.frame + ci) % 2 === 1 && car.lag === 0) { car.lag = dt; continue; }
+      const cdt = Math.min(dt + car.lag, 0.15);
+      car.lag = 0;
 
       const fwd = { x: Math.sin(car.heading), z: Math.cos(car.heading) };
       const lateralMax = car.seg.kind === 'curve' ? 2.2 : 1.6;
@@ -312,7 +327,7 @@ export class Traffic {
       const hwLanes = onHighway && car.seg.kind === 'line' ? this.graph.lanesOf(car.from, car.to) : null;
       let hwGoal: number | null = null, slowAhead = Infinity;
       if (hwLanes) {
-        car.overtake = Math.max(0, car.overtake - dt);
+        car.overtake = Math.max(0, car.overtake - cdt);
         const plan = Math.max(60, car.speed * 5);
         for (const o of this.cars) {
           if (o === car || !o.root.visible || o.from !== car.from || o.to !== car.to || o.seg.kind !== 'line') continue;
@@ -382,14 +397,14 @@ export class Traffic {
       // car comes past on the car's right side, it moves to the left instead (never into its way).
       const pdist = Math.hypot(car.x - player.x, car.z - player.z);
       const wantPull = siren && pdist < SIREN_RANGE ? 1 : 0;
-      car.pull += THREE.MathUtils.clamp(wantPull - car.pull, -0.7 * dt, 1.1 * dt);
+      car.pull += THREE.MathUtils.clamp(wantPull - car.pull, -0.7 * cdt, 1.1 * cdt);
       if (wantPull && pdist < 30) {
         // Sideways position of the police car (+ = on this car's right), measured from the lane the car is in.
         const lat = (player.x - car.x) * -fwd.z + (player.z - car.z) * fwd.x + car.pullOff;
         if (lat > 1.2) car.pullSide = -1;
         else if (lat < -1.2) car.pullSide = 1;
       } else if (car.pull < 0.05) car.pullSide = 1;
-      car.pullOff += THREE.MathUtils.clamp(car.pull * PULL_OVER * car.pullSide - car.pullOff, -2.5 * dt, 2.5 * dt);
+      car.pullOff += THREE.MathUtils.clamp(car.pull * PULL_OVER * car.pullSide - car.pullOff, -2.5 * cdt, 2.5 * cdt);
       if (car.pull > 0.05) allowed = Math.min(allowed, PULL_SPEED + (1 - car.pull) * CRUISE);
 
       const target = Math.min(allowed, cruise);
@@ -397,7 +412,7 @@ export class Traffic {
       // pulled over for a siren; otherwise the turn signal on the last stretch before turning.
       // Hazard lights only for a real jam: braking hard for a very slow car, with no way to go around.
       if (onHighway && carAhead && car.speed > 16 && target < car.speed * 0.45 && slowAhead < cruise * 0.4 && car.overtake <= 0) car.hazard = 5;
-      car.hazard = Math.max(0, car.hazard - dt);
+      car.hazard = Math.max(0, car.hazard - cdt);
       let blinkSide: 'left' | 'right' | 'both' | null = null;
       if (car.hazard > 0 || car.pull > 0.3) blinkSide = 'both';
       else if (hwGoal !== null && Math.abs(hwGoal - car.lane) > 0.3) blinkSide = hwGoal < car.lane ? 'left' : 'right'; // changing lanes
@@ -406,11 +421,11 @@ export class Traffic {
         if (mv !== 'straight') blinkSide = mv;
       } else if (car.seg.kind === 'curve' && !car.seg.straight) blinkSide = car.signals.side === 'both' ? null : car.signals.side;
       car.signals.side = blinkSide;
-      car.signals.update(dt);
-      car.wipers.update(dt, this.rain);
-      car.speed += THREE.MathUtils.clamp(target - car.speed, -12 * dt, (autobahn ? 5 : 3) * dt);
+      car.signals.update(cdt);
+      car.wipers.update(cdt, this.rain);
+      car.speed += THREE.MathUtils.clamp(target - car.speed, -12 * cdt, (autobahn ? 5 : 3) * cdt);
       car.speed = Math.max(0, Math.min(car.speed, allowed + 0.01));
-      car.waited = car.speed < 0.3 ? car.waited + dt : 0;
+      car.waited = car.speed < 0.3 ? car.waited + cdt : 0;
 
       // Lanes: on an avenue, pick the turning lane well before a crossing with lights, else drive in the middle lane.
       let laneGoal = car.lane;
@@ -423,11 +438,11 @@ export class Traffic {
           laneGoal = mv === 'left' ? lanes[0] : mv === 'right' ? lanes[lanes.length - 1] : lanes[1];
         }
       }
-      const laneStep = THREE.MathUtils.clamp(laneGoal - car.lane, -1.6 * dt, 1.6 * dt);
+      const laneStep = THREE.MathUtils.clamp(laneGoal - car.lane, -1.6 * cdt, 1.6 * cdt);
       car.lane += laneStep;
 
       // Move along the segments.
-      car.d += car.speed * dt;
+      car.d += car.speed * cdt;
       while (car.d >= car.seg.len) {
         car.d -= car.seg.len;
         if (car.seg.kind === 'line') {
@@ -448,10 +463,10 @@ export class Traffic {
       const off = car.pullOff + (car.seg.kind === 'line' ? car.lane : 0);
       car.x = p.x - p.dir.z * off; car.z = p.z + p.dir.x * off;
       // Changing lanes: the car turns a little towards the side it moves to.
-      const side = car.seg.kind === 'line' && car.speed > 0.5 ? laneStep / dt : 0;
+      const side = car.seg.kind === 'line' && car.speed > 0.5 ? laneStep / cdt : 0;
       const fwdSpeed = Math.max(car.speed, 1); // standing still: just face along the road
       const want = Math.atan2(p.dir.x * fwdSpeed - p.dir.z * side, p.dir.z * fwdSpeed + p.dir.x * side);
-      car.heading += Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading)) * Math.min(1, dt * 12);
+      car.heading += Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading)) * Math.min(1, cdt * 12);
 
       const dist = Math.hypot(car.x - focus.x, car.z - focus.z);
       const visible = dist < 170;
@@ -460,7 +475,7 @@ export class Traffic {
         this.setFar(car, car.far ? dist > 50 : dist > 56, car.veryFar ? dist > 105 : dist > 115);
         car.root.position.set(car.x, groundHeight(car.x, car.z), car.z);
         car.root.rotation.y = car.heading;
-        car.spin += car.speed * dt / 0.33;
+        car.spin += car.speed * cdt / 0.33;
         for (const w of new Set(Object.values(car.built.wheels))) ((w.userData.spin as THREE.Object3D) ?? w).rotation.x = car.spin;
       }
     }
