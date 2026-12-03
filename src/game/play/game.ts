@@ -100,7 +100,7 @@ const FP_KEY = 'carcity.firstPerson2';
 /** First person (or the camera behind you), remembered on this device; first person unless chosen otherwise. */
 function loadFirstPerson() { try { return localStorage.getItem(FP_KEY) !== '0'; } catch { return true; } }
 function saveFirstPerson(on: boolean) { try { localStorage.setItem(FP_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
-import { NIGHT } from '../city/materials';
+import { CLOUDS, NIGHT } from '../city/materials';
 import { Fireflies } from '../world/fireflies';
 import { Bats } from '../world/bats';
 import { Seagulls } from '../world/seagulls';
@@ -3180,6 +3180,9 @@ export class Game {
     if (this.fireflies) this.fireflies.off = (this.weather?.amount ?? 0) > 0.15 || !!this.icePond?.frozen;
     this.fireflies?.update(dt, this.camera.position, this.renderer.domElement.height);
     this.bats?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position);
+    // Cloud shadows drift over the land (none under the grey rain sky: it's all overcast then).
+    CLOUDS.t.value += dt;
+    CLOUDS.amount.value = 0.65 * (1 - Math.min(1, (this.weather?.amount ?? 0) * 1.5));
     {
       const pl = this.player, walker = this.mode === 'walking' && !this.ride && pl && !pl.swimming ? pl : null;
       this.gulls?.update(dt, this.clock, this.weather?.amount ?? 0, this.camera.position, walker, !!walker && onBeach(walker.x, walker.z), 1 - NIGHT.value);

@@ -23,7 +23,15 @@ float aaLess(float d, float w) { float aa = fwidth(d) + 1e-4; return 1.0 - smoot
 `;
 
 /** Adds a world-position varying to a standard material's shaders. */
+/**
+ * Cloud shadows: big soft patches that slowly drift over the ground, roads and buildings (the direct sunlight
+ * is dimmed under them). `t`: seconds (set by the game), `amount`: 0..1, more when it's cloudy or rainy.
+ */
+export const CLOUDS = { t: { value: 0 }, amount: { value: 0.6 } };
+
 function withWorldPos(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.uniforms.uCloudT = CLOUDS.t;
+  shader.uniforms.uCloudAmt = CLOUDS.amount;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
     .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -35,7 +43,18 @@ function withWorldPos(shader: THREE.WebGLProgramParametersWithUniforms) {
         cityWorld = instanceMatrix * cityWorld;
       #endif
       vWorld = (modelMatrix * cityWorld).xyz;`);
-  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\n${NOISE}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\nuniform float uCloudT, uCloudAmt;\n${NOISE}`)
+    // (Two cheap noise lookups, drifting with the wind: soft-edged patches ~150-300 m across.)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      {
+        vec2 cp = vWorld.xz + vec2(uCloudT * 2.4, uCloudT * 1.3);
+        float cn = vnoise(cp * 0.0045) * 0.68 + vnoise(cp * 0.012 + 7.3) * 0.32;
+        float cloudC = smoothstep(0.4, 0.62, cn) * uCloudAmt;
+        reflectedLight.directDiffuse *= 1.0 - cloudC * 0.75;
+        reflectedLight.directSpecular *= 1.0 - cloudC * 0.75;
+        reflectedLight.indirectDiffuse *= 1.0 - cloudC * 0.2; // (a little of the sky light too: it's greyer under a cloud)
+      }`);
 }
 
 /**
@@ -111,7 +130,7 @@ export function createBatchMaterial() {
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.15, 0.6) * (through * 0.95 + rim * 0.28) * sunUp * leafM;
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityBatch3';
+  mat.customProgramCacheKey = () => 'cityBatch4';
   return mat;
 }
 
@@ -254,7 +273,7 @@ export function createTerrainMaterial() {
         diffuseColor.rgb *= 1.0 - 0.3 * cj * near;
       }`);
   };
-  mat.customProgramCacheKey = () => 'cityTerrainGrass2';
+  mat.customProgramCacheKey = () => 'cityTerrainGrass3';
   return mat;
 }
 
@@ -401,7 +420,7 @@ export function createRoadMaterial() {
           totalEmissiveRadiance += glow * lowSun * (0.25 + 0.75 * pow(facing, 3.0)) * (0.35 + 0.65 * graze) * shimmer * (puddle * 1.6 + wetL * (1.0 - puddle) * 0.18);
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityRoad6';
+  mat.customProgramCacheKey = () => 'cityRoad7';
   return mat;
 }
 
@@ -483,7 +502,7 @@ export function createTowerMaterial() {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.9, glass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.6, 0.25), vec3(0.75, 0.78, 0.82), step(0.75, fract(litTint * 3.7))) * litWin * uNight * 0.42;');
   };
-  mat.customProgramCacheKey = () => 'cityTower2';
+  mat.customProgramCacheKey = () => 'cityTower3';
   return mat;
 }
 
@@ -602,6 +621,6 @@ export function createWaterMaterial() {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater7';
+  mat.customProgramCacheKey = () => 'cityWater8';
   return { mat, uTime };
 }
