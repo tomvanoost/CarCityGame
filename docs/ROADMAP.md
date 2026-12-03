@@ -26,12 +26,12 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Far people at half rate** (performance): like the far traffic, update walking people beyond ~80 m
   every other frame (catching up the time) and measure `pedestrians.update` before / after.
 
-- [ ] **Measure the frame after the beach work** (performance): rerun the 4× throttle profile (spawn, park,
-  lake) to check the new shells, sun path and puddle glow did not cost much; note the numbers and the next
-  biggest cost.
-
 - [ ] **Waves lapping at the beach** (graphics): the lake's foam line gets a gentle in-and-out wash on the
   sand (the white edge slides a little up the beach and back every few seconds), in the water shader; no
   extra draw calls.
+
+- [ ] **Message in a bottle** (feature): once a day a little bottle washes up somewhere on the lake beach; walk
+  to it and press "🍾 Fles openen" to read a short friendly note (a few different ones, NL + EN), and a 🍾
+  sticker. One small mesh; works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
