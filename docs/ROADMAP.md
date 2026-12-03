@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Measure a drive through the city** (performance): drive the car a fixed route for 20 s at 4× throttle and
-  log frame times (median, 95th percentile, worst), to see how often the shadow redraws and LOD swaps cause
-  hitches while moving; note the numbers and the worst spike's cause.
-
 - [ ] **Ice cream cart on the beach** (feature): in the afternoon a little ice cream cart rides slowly along the beach
   path ringing a soft bell; walk up and press "🍦 IJsje" to buy a cone (uses the existing ice cream treat), so the
   beach has its own treat. One merged mesh. NL + EN; works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Kite festival flags on the beach** (feature): a row of colorful pennant flags on a line between two poles by the
   beach stand, fluttering in the wind (vertex shader), and a "🎏 Vlaggetjes" sticker when you walk under them for
   the first time. One InstancedMesh. NL + EN; works with touch and controllers.
+
+- [ ] **Cheaper water far away** (performance): the water shader does a lot per pixel (waves, glitter, sun path,
+  foam, wet sand) and the lake fills much of the screen at the beach; skip the glitter / sun-path / foam work
+  beyond ~150 m (where it can't be seen anyway) and measure the beach frame before / after.
 
 (Add new ideas here, in order, for the next runs.)
