@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BLOCK_SPACING, GRID_BLOCKS, HALF_CITY, ROAD_WIDTH, WIDE_HALF } from './layout';
-import { LAKE } from './outskirts';
+import { LAKE, STREAM } from './outskirts';
 import { SKY } from '../world/sky';
 import { WEATHER } from '../world/weather';
 
@@ -517,6 +517,13 @@ export function createWaterMaterial() {
         diffuseColor.rgb = mix(diffuseColor.rgb, lakeCol, onLake);
         // A soft foam line that rolls towards the beach, and a white edge right at the sand.
         float shoreM = (1.0 - lakeE) * uLake.w; // ~meters from the shore
+        // Waves lapping at the beach: the water's edge slides up the sand and back every few seconds (at a
+        // different moment along the shore); beyond it the (slightly bigger) lake mesh is cut away.
+        float inStream = step(${STREAM.x0 - 1}.0, vWorld.x) * step(vWorld.x, ${STREAM.x1 + 1}.0) * step(vWorld.z, ${STREAM.z1 + 14}.0);
+        float shoreA = atan(vWorld.z - uLake.y, vWorld.x - uLake.x);
+        float wash = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin(uTime * 0.8 + shoreA * 23.0 + vnoise(vWorld.xz * 0.05) * 5.0));
+        if (lakeE < 1.05 && inStream < 0.5 && shoreM + wash < 0.0) discard;
+        shoreM += wash * (1.0 - inStream) * step(lakeE, 1.05); // the foam follows the moving edge
         float roll = smoothstep(0.82, 1.0, sin(shoreM * 0.9 + uTime * 1.3 + vnoise(vWorld.xz * 0.15) * 4.0));
         float foam = onLake * (roll * (1.0 - smoothstep(0.0, 9.0, shoreM)) * 0.45 + (1.0 - smoothstep(0.0, 1.6, shoreM)) * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), clamp(foam, 0.0, 0.85));
@@ -577,6 +584,6 @@ export function createWaterMaterial() {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater5';
+  mat.customProgramCacheKey = () => 'cityWater6';
   return { mat, uTime };
 }

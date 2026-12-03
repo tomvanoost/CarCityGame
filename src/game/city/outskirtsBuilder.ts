@@ -317,7 +317,8 @@ export function buildOutskirts(layout: CityLayout, terrainMat: THREE.Material, w
   const structures = cells(st);
 
   // ---------- water: the lake and the stream ----------
-  const lakeGeo = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, -0.01, LAKE.z);
+  // (A little bigger than the lake: the waves wash up the beach and back; the water shader cuts off the rest.)
+  const lakeGeo = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(LAKE.rx + 3, 1, LAKE.rz + 3).translate(LAKE.x, -0.01, LAKE.z);
   const streamGeo = new THREE.PlaneGeometry(STREAM.x1 - STREAM.x0, STREAM.z1 - STREAM.z0 + 12).rotateX(-Math.PI / 2)
     .translate((STREAM.x0 + STREAM.x1) / 2, -0.012, (STREAM.z0 + STREAM.z1) / 2 + 6);
   for (const g of [lakeGeo, streamGeo]) g.deleteAttribute('uv');

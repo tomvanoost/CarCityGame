@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Waves lapping at the beach** (graphics): the lake's foam line gets a gentle in-and-out wash on the
-  sand (the white edge slides a little up the beach and back every few seconds), in the water shader; no
-  extra draw calls.
-
 - [ ] **Message in a bottle** (feature): once a day a little bottle washes up somewhere on the lake beach; walk
   to it and press "🍾 Fles openen" to read a short friendly note (a few different ones, NL + EN), and a 🍾
   sticker. One small mesh; works with touch and controllers.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Look at the shadow pass** (performance): count the shadow-map draw calls and triangles at spawn, park
   and lake (the map is only redrawn when you move 3 m); see which objects cast shadows they don't need to
   (small, far, or flat things) and switch those off, measuring before / after.
+
+- [ ] **Wet sand trail behind the waves** (graphics): where a wave just washed up, the beach stays a little
+  darker and shinier for a moment before it dries, following the moving water's edge (in the water shader's
+  cut-away rim or the beach color); no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)
