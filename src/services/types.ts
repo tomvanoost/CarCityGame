@@ -91,6 +91,8 @@ export interface PlayerProfile {
   sandcastle?: { day: string; step: number } | null;
   /** Shells picked up on the lake beach today (their numbers). */
   shells?: { day: string; got: number[] } | null;
+  /** The day you last opened the message in a bottle on the beach. */
+  bottleDay?: string | null;
   /** The day you last picked apples in the orchard (YYYY-MM-DD style key, once a day). */
   applesDay?: string;
   /** Today's chalk picture by the hopscotch (day, and which of the four). */

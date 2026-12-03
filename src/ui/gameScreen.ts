@@ -364,6 +364,7 @@ export const gameScreen: Screen = (root, nav) => {
         : c.kind === 'feedDucks' ? `🦆 ${t('feedDucks')}`
         : c.kind === 'hopscotch' ? `🦘 ${t('hopscotch')}`
         : c.kind === 'chalk' ? `🖍️ ${t('chalkDraw')}`
+        : c.kind === 'bottle' ? `🍾 ${t('bottleOpen')}`
         : c.kind === 'sandcastle' ? `🏰 ${t(c.step >= 3 ? 'castleReady' : c.step ? 'castleMore' : 'castleBuild')}`
         : c.kind === 'postCard' ? `✉️ ${t('postCard')}`
         : c.kind === 'deliverBread' ? `🥖 ${t('deliverBread')} +${euro(BREAD_DELIVERY_REWARD)}`
@@ -471,6 +472,7 @@ export const gameScreen: Screen = (root, nav) => {
     onFish: (f, isNew) => toast(`${f.emoji} ${t('fishCaught').replace('{fish}', t(`fish_${f.id}` as TKey))}${isNew ? ` ${t('fishNew')}` : ''}`),
     onRaceDone: (r) => toast(`${r.medal === 'gold' ? '🥇' : r.medal === 'silver' ? '🥈' : '🥉'} ${t(r.medal === 'gold' ? 'medalGold' : r.medal === 'silver' ? 'medalSilver' : 'medalBronze')} ${raceTime(r.time)}${r.record ? ` — ${t('raceRecord')}` : ` (${t('raceBest')} ${raceTime(r.best)})`}`),
     onCoin: (n, total) => toast(`🪙 ${t('coinFound')} ${n}/${total}`),
+    onBottle: (n) => toast(`🍾 ${t(`bottleNote${n}` as TKey)}`, 7000),
     onShell: (n, total, border) => toast(border ? `🐚 ${t('shellBorder')}` : `🐚 ${t('shellFound')} ${n}/${total}`),
     onMission: (m) => toast(`${m.emoji} ${t('missionDone')} ${missionText(m)}`),
     onJobDone: (job) => { if (job.kind === 'pizza') toast(job.hot ? t('pizzaHot') : t('pizzaThanks')); if (job.kind === 'bus') toast(`🚌 ${t('busDone')}`); if (job.kind === 'post') toast(`📮 ${t('postDone')}`); },

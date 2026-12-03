@@ -64,6 +64,7 @@ import { BALL_STICKER_KICKS, Ball } from './ball';
 import { Owl } from './owl';
 import { SANDCASTLE_STEPS, Sandcastle } from './sandcastle';
 import { SHELL_COUNT, SHELLS_FOR_BORDER, Shells } from './shells';
+import { Bottle } from './bottle';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -121,7 +122,7 @@ import { sameState } from './sameState';
 export type Mode = 'driving' | 'walking';
 
 /** Something you can do right here with the big blue button. */
-export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' } | { kind: 'hopscotch' } | { kind: 'chalk' } | { kind: 'sandcastle'; step: number };
+export type ContextAction = { kind: 'buyFloat'; price: number } | { kind: 'fireworks'; price: number } | { kind: 'feed'; animal: FarmAnimalKind; price: number; brush: number } | { kind: 'bakery'; bread?: boolean } | { kind: 'paintShop' } | { kind: 'petShop' } | { kind: 'supermarket' } | { kind: 'iceCream'; price: number } | { kind: 'refuel' } | { kind: 'wash'; price: number } | { kind: 'takeCar'; id: string } | { kind: 'home' } | { kind: 'apartment' } | { kind: 'buyApartment'; price: number } | { kind: 'ride'; ride: RideKind; price: number; books?: boolean } | { kind: 'rideStop' } | { kind: 'raceStart' } | { kind: 'raceStop' } | { kind: 'fish' } | { kind: 'fishReel'; bite: boolean } | { kind: 'treasureMap'; postcard?: number } | { kind: 'openTreasure' } | { kind: 'library' } | { kind: 'buyKite'; price: number } | { kind: 'iceTruck' } | { kind: 'garden' } | { kind: 'gardenWait'; secs: number; crop: CropId; water: boolean } | { kind: 'harvest'; crop: CropId } | { kind: 'binoculars'; looking: boolean } | { kind: 'picnicNeed' } | { kind: 'throwPlane'; bubbles?: boolean } | { kind: 'bubbles' } | { kind: 'startJob'; job: JobKind } | { kind: 'treehouse'; up: boolean } | { kind: 'hotChoc'; price: number } | { kind: 'snowman'; stage: number } | { kind: 'buyFeeder'; price: number } | { kind: 'buyFlowers'; price: number; box?: number } | { kind: 'giveFlowers' } | { kind: 'returnBooks' } | { kind: 'deliverBread' } | { kind: 'postCard' } | { kind: 'takeEggs' } | { kind: 'pickApples'; done: boolean } | { kind: 'deliverEggs' } | { kind: 'lemonade'; price: number; open: boolean } | { kind: 'feedDucks' } | { kind: 'hopscotch' } | { kind: 'chalk' } | { kind: 'sandcastle'; step: number } | { kind: 'bottle' };
 
 /** Empty tank: the car rolls on, slowing down by this much per second, down to a slow crawl (m/s). */
 const COAST_DECEL = 0.6, EMPTY_CRAWL = 4;
@@ -219,6 +220,8 @@ export interface GameEvents {
   onCoin?(found: number, total: number): void;
   /** A shell was picked up on the beach (found = how many today). */
   onShell?(found: number, total: number, border: boolean): void;
+  /** The message in a bottle was opened: which note is in it. */
+  onBottle?(note: number): void;
   /** Desert race finished. */
   /** Fishing: caught something (`isNew` = first of its kind). */
   onFish?(fish: (typeof FISH)[number], isNew: boolean): void;
@@ -319,6 +322,7 @@ export class Game {
   private owl?: Owl;
   private sandcastle?: Sandcastle;
   private shells?: Shells;
+  private bottle?: Bottle;
   /** How far today's sandcastle is built (0 when not started today). */
   private castleStep() { const sc = this.profile.sandcastle; return sc && sc.day === today() ? sc.step : 0; }
   /** Kicks of the park ball this session (the ⚽ sticker at 10). */
@@ -645,6 +649,9 @@ export class Game {
     { const sc = this.profile.sandcastle; if (sc && sc.day === today()) this.sandcastle.show(sc.step); } // today's castle is still there
     this.shells = new Shells(today(), this.sandcastle.front);
     this.scene.add(this.shells.group);
+    this.bottle = new Bottle(today(), [this.sandcastle.front, ...this.shells.spots]);
+    this.bottle.opened = this.profile.bottleDay === today();
+    this.scene.add(this.bottle.mesh);
     { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
@@ -2011,6 +2018,7 @@ export class Game {
     const pd = L.park.pond;
     if (this.binoc || Math.max(Math.abs(p.x - pd.x), Math.abs(p.z - pd.z)) < pd.r + 6) return { kind: 'binoculars', looking: !!this.binoc };
     if (this.orchard && this.mode === 'walking' && Math.hypot(p.x - this.orchard.front.x, p.z - this.orchard.front.z) < 2.6) return { kind: 'pickApples', done: this.profile.applesDay === today() };
+    if (this.bottle && this.mode === 'walking' && this.profile.bottleDay !== today() && Math.hypot(p.x - this.bottle.spot.x, p.z - this.bottle.spot.z) < 1.6) return { kind: 'bottle' };
     if (this.sandcastle && this.mode === 'walking' && Math.hypot(p.x - this.sandcastle.front.x, p.z - this.sandcastle.front.z) < 2) {
       const sc = this.profile.sandcastle;
       return { kind: 'sandcastle', step: sc && sc.day === today() ? sc.step : 0 };
@@ -2305,6 +2313,17 @@ export class Game {
         this.iceCreamTimer = HOT_CHOC_TIME; // (the timer that puts the held item away)
         this.hotChocTimer = HOT_CHOC_TIME;
         this.events.onMessage('hotChocBought');
+        break;
+      }
+      case 'bottle': {
+        // Open today's message in a bottle: read the note; a new bottle washes up tomorrow.
+        const bottleDay = today();
+        setProfile({ ...this.profile, bottleDay });
+        void updateProfile({ bottleDay });
+        this.bottle!.opened = true;
+        sounds.clink();
+        this.events.onBottle?.(this.bottle!.note);
+        awardSticker('bottle');
         break;
       }
       case 'sandcastle': {
@@ -3128,6 +3147,7 @@ export class Game {
     this.cityLights?.update(dt, this.renderer.getPixelRatio());
     this.lakeLights?.update(dt, this.camera.position);
     this.rainRipples?.update(dt, this.camera.position, this.weather?.amount ?? 0, !!this.icePond?.frozen);
+    this.bottle?.update(dt);
     this.footprints?.update(dt, this.mode === 'walking' && !this.ride && this.player && !this.player.onIce ? this.player : null, (this.weather?.amount ?? 0) > 0.05);
     this.lamps?.update(dt);
     // Frozen pond: walk onto it and you skate; 5 seconds of skating = the sticker.
@@ -3396,6 +3416,7 @@ export class Game {
     this.owl?.dispose();
     this.sandcastle?.dispose();
     this.shells?.dispose();
+    this.bottle?.dispose();
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();
