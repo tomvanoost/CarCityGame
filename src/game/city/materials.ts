@@ -521,15 +521,32 @@ export function createWaterMaterial() {
         // different moment along the shore); beyond it the (slightly bigger) lake mesh is cut away.
         float inStream = step(${STREAM.x0 - 1}.0, vWorld.x) * step(vWorld.x, ${STREAM.x1 + 1}.0) * step(vWorld.z, ${STREAM.z1 + 14}.0);
         float shoreA = atan(vWorld.z - uLake.y, vWorld.x - uLake.x);
-        float wash = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin(uTime * 0.8 + shoreA * 23.0 + vnoise(vWorld.xz * 0.05) * 5.0));
-        if (lakeE < 1.05 && inStream < 0.5 && shoreM + wash < 0.0) discard;
+        float washPh = shoreA * 23.0 + vnoise(vWorld.xz * 0.05) * 5.0;
+        float wash = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin(uTime * 0.8 + washPh));
+        // Behind a wave that just pulled back the sand stays wet (darker, shiny) for a couple of seconds:
+        // how far the water reached a moment ago, drying from the top down.
+        float wetSand = 0.0;
+        if (lakeE < 1.05 && inStream < 0.5 && shoreM + wash < 0.0) {
+          float beyond = -shoreM;
+          for (int k = 1; k <= 4; k++) {
+            float ago = float(k) * 0.7;
+            float reach = 0.25 + 1.15 * smoothstep(-0.6, 1.0, sin((uTime - ago) * 0.8 + washPh));
+            wetSand = max(wetSand, (1.0 - smoothstep(reach - 0.15, reach, beyond)) * (1.0 - float(k - 1) * 0.24));
+          }
+          if (wetSand < 0.03) discard;
+          onLake = 0.0;
+          diffuseColor.rgb = mix(vec3(0.80, 0.70, 0.52), vec3(0.50, 0.41, 0.28), wetSand); // damp sand, darker where wetter
+          diffuseColor.a = 1.0;
+        }
         shoreM += wash * (1.0 - inStream) * step(lakeE, 1.05); // the foam follows the moving edge
+        if (wetSand > 0.0) shoreM = 99.0; // (no foam on the wet sand)
         float roll = smoothstep(0.82, 1.0, sin(shoreM * 0.9 + uTime * 1.3 + vnoise(vWorld.xz * 0.15) * 4.0));
         float foam = onLake * (roll * (1.0 - smoothstep(0.0, 9.0, shoreM)) * 0.45 + (1.0 - smoothstep(0.0, 1.6, shoreM)) * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), clamp(foam, 0.0, 0.85));
         // Looking across the water at a low angle it takes the sky's horizon color.
         float fres = pow(1.0 - max(toCam.y, 0.0), 6.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uHorizon, fres * 0.3);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uHorizon, fres * 0.3 * (1.0 - step(0.001, wetSand)));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.95, 0.5, wetSand), step(0.001, wetSand));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Waves in world space: slow big swells + quick small ripples (fading with distance).
         float near = 1.0 - smoothstep(50.0, 240.0, length(vWorld.xz - cameraPosition.xz));
@@ -540,14 +557,15 @@ export function createWaterMaterial() {
         normal = normalize((viewMatrix * vec4(waterN, 0.0)).xyz);
         // Lean the surface a little towards the viewer: at low angles calm water would mirror the pale
         // sky almost fully; this keeps more of the water's own blue (a common trick for game water).
-        normal = normalize(normal + normalize(vViewPosition) * 0.45);`)
+        normal = normalize(normal + normalize(vViewPosition) * 0.45);
+        if (wetSand > 0.0) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // flat sand`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Sun glitter: tiny facets that catch the sun twinkle on its reflection path.
         vec3 glintN = normalize(waterN + vec3(vnoise(wp * 3.1 + uTime * 1.7) - 0.5, 0.0, vnoise(wp * 2.7 - uTime * 1.5 + 3.3) - 0.5) * 0.35);
         float glint = pow(max(dot(reflect(-toCam, glintN), normalize(uSunDir)), 0.0), 300.0);
         float twinkle = step(0.72, vnoise(wp * 2.3 + uTime * 2.2));
         float sunUp = smoothstep(-0.02, 0.12, uSunDir.y);
-        totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5;
+        totalEmissiveRadiance += mix(vec3(1.0, 0.96, 0.88), uHorizon, 0.35) * glint * twinkle * sunUp * 2.5 * (1.0 - step(0.001, wetSand));
         // Daytime sun path on the lake: a warm, sparkly band of light on the water towards the sun. A wide
         // lobe around the mirrored sun (rippled water spreads it out), broken into glittering specks.
         float dayOn = sunUp * (1.0 - uNight) * (1.0 - smoothstep(0.1, 0.5, uWet)) * onLake;
@@ -584,6 +602,6 @@ export function createWaterMaterial() {
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater6';
+  mat.customProgramCacheKey = () => 'cityWater7';
   return { mat, uTime };
 }
