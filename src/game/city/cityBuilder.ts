@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CURB_HEIGHT, HALF_CITY, ROAD_WIDTH, generateCity, type CityLayout, type District, type Placement, type Rect } from './layout';
-import { createBatchMaterial, createRoadMaterial, createTerrainMaterial, createTowerMaterial, createWaterMaterial } from './materials';
+import { POND, createBatchMaterial, createRoadMaterial, createTerrainMaterial, createTowerMaterial, createWaterMaterial } from './materials';
 import { ALL_CITY_MODELS, isSketchfabCity, loadCityModels, type CityModel } from './models';
 import { SKETCHFAB_CITY } from './sketchfabCity';
 import { SfInstances } from './sfInstances';
@@ -488,6 +488,7 @@ export async function buildCity(quality: CityQuality, onProgress: (p: number) =>
   track(water.mat);
   const pk = layout.park;
   const pond = new THREE.Mesh(track(new THREE.CircleGeometry(pk.pond.r, 64).rotateX(-Math.PI / 2)), water.mat);
+  POND.value.set(pk.pond.x, pk.pond.z, pk.pond.r);
   pond.position.set(pk.pond.x, top + 0.03, pk.pond.z);
   pond.receiveShadow = true;
   const fx = pk.fountain.x, fz = pk.fountain.z;

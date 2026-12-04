@@ -541,6 +541,9 @@ export function createTowerMaterial() {
  * the sun's reflection, the sky's horizon color at low angles (orange at sunset), and on the lake a
  * deep blue middle, turquoise shallows and a soft moving foam line along the shore.
  */
+/** The park pond (x, z, radius; set by the city builder): it mirrors the stars and the moon too. */
+export const POND = { value: new THREE.Vector3(0, 0, -1) };
+
 export function createWaterMaterial() {
   const uTime = { value: 0 };
   // (Sky reflection turned down: the calm water would otherwise mirror the pale sky and lose its blue.)
@@ -553,8 +556,9 @@ export function createWaterMaterial() {
     shader.uniforms.uHorizon = { value: SKY.horizon };
     shader.uniforms.uNight = NIGHT;
     shader.uniforms.uWet = WEATHER.wet;
+    shader.uniforms.uPond = POND;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec4 uLake; uniform vec3 uSunDir; uniform vec3 uHorizon; uniform float uNight; uniform float uWet;\nfloat starHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uPond;\nuniform float uTime; uniform vec4 uLake; uniform vec3 uSunDir; uniform vec3 uHorizon; uniform float uNight; uniform float uWet;\nfloat starHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 toCam = normalize(cameraPosition - vWorld);
         float lakeE = length((vWorld.xz - uLake.xy) / uLake.zw); // 0 in the middle .. 1 at the shore
@@ -643,6 +647,8 @@ export function createWaterMaterial() {
         // Clear nights: a few stars mirrored in the water, twinkling as the ripples move (looked up in a
         // grid along the reflected direction, so they stay put in the sky and wobble with the waves).
         float starsOn = smoothstep(0.55, 0.9, uNight) * (1.0 - smoothstep(0.05, 0.3, uWet));
+        // The lake and the park pond (the stream doesn't: too narrow and fast).
+        float mirrorM = max(onLake, 1.0 - step(uPond.z, length(vWorld.xz - uPond.xy)));
         // Moonlight on the water: a soft silvery path towards the moon (at night the "sun" is the moon),
         // broken up by the ripples into a shimmer.
         if (starsOn > 0.01) {
@@ -651,7 +657,7 @@ export function createWaterMaterial() {
           float toMoon = max(dot(reflect(-toCam, mN), normalize(uSunDir)), 0.0);
           float path = pow(toMoon, 28.0);
           if (path > 0.001) path *= 0.45 + 0.55 * smoothstep(0.35, 0.75, vnoise(wp * 1.7 + uTime * 0.9));
-          totalEmissiveRadiance += vec3(0.72, 0.78, 0.95) * path * starsOn * onLake * 0.9;
+          totalEmissiveRadiance += vec3(0.72, 0.78, 0.95) * path * starsOn * mirrorM * 0.9;
         }
         if (starsOn > 0.01 && camD < 110.0) {
           vec3 rd = reflect(-toCam, normalize(waterN + vec3(vnoise(wp * 1.3 + uTime * 0.6) - 0.5, 0.0, vnoise(wp * 1.1 - uTime * 0.5 + 2.0) - 0.5) * 0.06));
@@ -662,10 +668,10 @@ export function createWaterMaterial() {
             float star = step(0.975, h) * (1.0 - smoothstep(0.05, 0.22, length(f - (vec2(starHash(cell + 7.0), starHash(cell + 3.0)) - 0.5) * 0.5)));
             float tw = 0.5 + 0.5 * sin(uTime * (2.0 + h * 5.0) + h * 40.0);
             float starNear = 1.0 - smoothstep(35.0, 110.0, camD); // far off they'd shimmer into dust
-            totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * star * tw * starsOn * onLake * starNear * 1.6;
+            totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * star * tw * starsOn * mirrorM * starNear * 1.6;
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityWater9';
+  mat.customProgramCacheKey = () => 'cityWater10';
   return { mat, uTime };
 }

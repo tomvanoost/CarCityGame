@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Starry sky reflection at the pond** (graphics): the small park pond also mirrors a few twinkling stars and the
-  moon path on clear nights, like the lake (it uses the same water shader; check it's on there and tune for its size);
-  no extra draw calls.
-
 - [ ] **Measure on the real game page with an FPS log** (performance): add a dev-only `?fpslog` that records the FPS
   counter's values for a minute and prints min / median / max, so a real tablet run can be compared with the
   headless numbers (which are dominated by software rendering); document how to use it in docs/PROGRESS.md.
@@ -34,5 +30,8 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Hermit crab on the beach** (feature): a little red hermit crab scuttles sideways along the wet sand by the water;
   when you come close it hides in its shell (and comes out again after a moment), and the first time a 🦀 sticker.
   One small mesh. NL + EN; works with touch and controllers.
+
+- [ ] **Lily pads that bob** (graphics): the water lilies on the park pond gently bob and turn a little on the ripples
+  (and rock more when the ducks swim past), in their vertex shader / instance update; no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)
