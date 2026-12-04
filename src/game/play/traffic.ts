@@ -534,17 +534,26 @@ export class Traffic {
     const near = b.userData.nearGeo as THREE.BufferGeometry;
     const key = veryFar ? 'mergedVeryFar' : 'mergedFar';
     if (far && meshes.every((w) => w.material === b.material)) {
+      if (near.userData[key] === null) return;
       let merged = near.userData[key] as THREE.BufferGeometry | undefined;
       if (!merged) {
         // The wheels relative to the body, as they stand now (their spin doesn't matter from far away).
         c.light.root.updateMatrixWorld(true);
         const inv = b.matrixWorld.clone().invert();
         const parts = [b.geometry, ...meshes.map((w) => w.geometry.clone().applyMatrix4(inv.clone().multiply(w.matrixWorld)))].map((g) => (g.index ? g.toNonIndexed() : g.clone()));
-        const names = Object.keys(parts[0].attributes).filter((n) => parts.every((g) => g.getAttribute(n)));
-        parts.forEach((g) => { for (const n of Object.keys(g.attributes)) if (!names.includes(n)) g.deleteAttribute(n); });
+        const names = Object.keys(parts[0].attributes).filter((n) => parts.every((g) => g.getAttribute(n)?.itemSize === parts[0].getAttribute(n).itemSize));
+        // Same attributes in the same plain float format (models store some quantized), so they merge.
+        parts.forEach((g) => {
+          for (const n of Object.keys(g.attributes)) {
+            if (!names.includes(n)) { g.deleteAttribute(n); continue; }
+            const a = g.getAttribute(n) as THREE.BufferAttribute, f = new Float32Array(a.count * a.itemSize);
+            for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+            g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
+          }
+        });
         merged = mergeGeometries(parts) ?? undefined;
         parts.forEach((g) => g.dispose());
-        if (!merged) return;
+        if (!merged) { near.userData[key] = null; return; } // (couldn't merge: keep the wheels, don't try again)
         near.userData[key] = merged;
       }
       b.geometry = merged;
