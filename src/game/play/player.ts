@@ -15,6 +15,8 @@ export class Player {
   heading = 0;
   private vy = 0;
   private grounded = true;
+  /** True for the one frame you land after a jump (for splashing into puddles). */
+  landed = false;
   private tmp = { x: 0, z: 0 };
   /** Supermarket snacks: seconds left of running faster (juice) / jumping higher (banana). */
   speedBoost = 0;
@@ -43,6 +45,7 @@ export class Player {
 
   /** move: x = right, y = forward (camera relative). camYaw: direction the camera looks from. */
   update(dt: number, move: { x: number; y: number; run: boolean }, jump: boolean, camYaw: number, world: CollisionWorld) {
+    this.landed = false;
     // Camera looks along -(sin camYaw, cos camYaw); "forward" for the player is that direction.
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
     const rx = -fz, rz = fx; // right-hand side
@@ -111,6 +114,7 @@ export class Player {
       this.y = this.grounded ? THREE.MathUtils.lerp(this.y, gy, Math.min(1, dt * 15)) : gy;
       if (gy - this.y > 0.01 && this.grounded) this.y = gy;
       this.vy = 0;
+      if (!this.grounded) this.landed = true;
       this.grounded = true;
     }
     // Animation follows the movement.

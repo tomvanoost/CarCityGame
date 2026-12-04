@@ -109,7 +109,7 @@ import { Fireflies } from '../world/fireflies';
 import { Bats } from '../world/bats';
 import { Seagulls } from '../world/seagulls';
 import { Leaves } from '../world/leaves';
-import { Splashes } from '../world/splashes';
+import { Splashes, puddleAt } from '../world/splashes';
 import { Vapour, morningChill } from '../world/vapour';
 import { Mist } from '../world/mist';
 import { SunShafts } from '../world/sunShafts';
@@ -230,6 +230,8 @@ export interface GameEvents {
   onBottle?(note: number): void;
   /** Beach volleyball: the ball went over the net (n in a row). */
   onVolley?(n: number): void;
+  /** Jumped into a puddle (n in this shower). */
+  onPuddleJump?(n: number): void;
   /** Desert race finished. */
   /** Fishing: caught something (`isNew` = first of its kind). */
   onFish?(fish: (typeof FISH)[number], isNew: boolean): void;
@@ -401,6 +403,8 @@ export class Game {
   private wasSwimming = false;
   /** Paddling in the lake's shallows: time to the next splash ring, and which foot. */
   private paddleT = 0;
+  /** Puddle jumps in this shower (5: a sticker); back to 0 when the puddles have dried. */
+  private puddleJumps = 0;
   private paddleFoot = 1;
   private coins?: Coins;
   private raceTrack?: RaceTrack;
@@ -3328,6 +3332,16 @@ export class Game {
     { // Splashing through puddles on foot: drops and a ring.
       const pl = this.player, walking = this.mode === 'walking' && !this.ride && !this.paused && pl && !pl.swimming;
       const hit = this.splashes.step(walking ? pl : null);
+      // Jumping into a puddle: a big splash (and 5 in one shower: a sticker).
+      if (WEATHER.puddles.value < 0.05) this.puddleJumps = 0;
+      if (walking && pl.landed && WEATHER.puddles.value > 0.05 && puddleAt(pl.x, pl.z) > 0.3) {
+        this.splashes.bigSplash(pl.x, pl.y, pl.z);
+        this.rainRipples?.stepRing(pl.x, pl.y, pl.z);
+        sounds.splash();
+        this.puddleJumps++;
+        this.events.onPuddleJump?.(this.puddleJumps);
+        if (this.puddleJumps === 5) awardSticker('puddle');
+      }
       if (hit) this.rainRipples?.stepRing(hit.x, hit.y, hit.z);
       // Paddling at the lake's edge (in the water but not deep enough to swim): a ring at each step
       // and a soft splash.
