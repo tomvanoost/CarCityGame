@@ -97,6 +97,17 @@ export function createBatchMaterial() {
         // others (only things standing in the pond, low down: that's just the lily pads).
         #ifdef USE_BATCHING
           vec3 instO = (modelMatrix * batchingMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          // Tree crowns sway gently in the wind: green leaf vertices (not walls, glass or roofs) above the
+          // trunk, more towards the top, each tree out of step (a slow sway plus a little quick flutter).
+          #ifdef USE_COLOR
+            float leafV = smoothstep(1.15, 1.45, color.g / max(max(color.r, color.b), 0.002)) * (1.0 - aMain) * step(aKind, 0.5);
+            float hUp = max(transformed.y - 1.5, 0.0);
+            if (leafV > 0.0 && hUp > 0.0) {
+              float tph = instO.x * 0.37 + instO.z * 0.23;
+              float sway = sin(uCloudT * 1.1 + tph) * 0.6 + sin(uCloudT * 2.3 + tph * 1.7) * 0.25 + sin(uCloudT * 7.0 + transformed.x * 3.0 + transformed.z * 2.0) * 0.08;
+              transformed.xz += vec2(0.8, 0.45) * sway * 0.025 * min(hUp, 6.0) * leafV;
+            }
+          #endif
           if (uPond.z > 0.0 && length(instO.xz - uPond.xy) < uPond.z && instO.y < 0.6) {
             float ph = instO.x * 1.7 + instO.z * 1.3;
             transformed.y += sin(uCloudT * 1.6 + ph) * 0.012 + (transformed.x * cos(ph) + transformed.z * sin(ph)) * 0.04 * sin(uCloudT * 1.1 + ph * 0.7);
@@ -163,7 +174,7 @@ export function createBatchMaterial() {
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.15, 0.6) * (through * 0.95 + rim * 0.28) * sunUp * leafM;
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityBatch6';
+  mat.customProgramCacheKey = () => 'cityBatch7';
   return mat;
 }
 
