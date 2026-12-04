@@ -23,9 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Lily pads that bob** (graphics): the water lilies on the park pond gently bob and turn a little on the ripples
-  (and rock more when the ducks swim past), in their vertex shader / instance update; no extra draw calls.
-
 - [ ] **Rainy-day puddle jumping sticker** (feature): when it rains, jumping (Space / the jump button) into a puddle
   makes a big splash with more drops; 5 puddle jumps in one shower give a 💦 sticker. Reuses the splashes. NL + EN;
   works with touch and controllers.
@@ -33,5 +30,8 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Fewer draw calls at the beach** (performance): the beach now has many small separate meshes (castle, towel,
   bottle, cart, flags, volleyball net and ball, crab, shells); count the beach draw calls and merge the ones that never
   move (towel + parasol + net + flag poles…) into one mesh, measuring before / after.
+
+- [ ] **Leaves rustling in the wind** (graphics): the tree crowns in the batch gently sway a little in the wind (more
+  at the top, each tree out of step), in the batch vertex shader like the lily pads; no extra draw calls.
 
 (Add new ideas here, in order, for the next runs.)

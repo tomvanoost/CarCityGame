@@ -89,8 +89,21 @@ export function createBatchMaterial() {
     withWorldPos(shader);
     shader.uniforms.uSunDir = { value: SKY.sunDir };
     shader.uniforms.uNight = NIGHT;
+    shader.uniforms.uPond = POND;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aMain;\nattribute float aKind;\nvarying float vKind;\nvarying float vMain;')
+      .replace('#include <common>', '#include <common>\nattribute float aMain;\nattribute float aKind;\nvarying float vKind;\nvarying float vMain;\nuniform float uCloudT;\nuniform vec3 uPond;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        // Lily pads on the park pond: each gently bobs and rocks on the ripples, a bit out of step with the
+        // others (only things standing in the pond, low down: that's just the lily pads).
+        #ifdef USE_BATCHING
+          vec3 instO = (modelMatrix * batchingMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          if (uPond.z > 0.0 && length(instO.xz - uPond.xy) < uPond.z && instO.y < 0.6) {
+            float ph = instO.x * 1.7 + instO.z * 1.3;
+            transformed.y += sin(uCloudT * 1.6 + ph) * 0.012 + (transformed.x * cos(ph) + transformed.z * sin(ph)) * 0.04 * sin(uCloudT * 1.1 + ph * 0.7);
+            float tw = 0.06 * sin(uCloudT * 0.4 + ph);
+            transformed.xz = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * transformed.xz;
+          }
+        #endif`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         vKind = aKind;
         vMain = aMain;
@@ -150,7 +163,7 @@ export function createBatchMaterial() {
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.15, 0.6) * (through * 0.95 + rim * 0.28) * sunUp * leafM;
         }`);
   };
-  mat.customProgramCacheKey = () => 'cityBatch5';
+  mat.customProgramCacheKey = () => 'cityBatch6';
   return mat;
 }
 
