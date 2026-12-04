@@ -2703,17 +2703,50 @@ export class Game {
    * Takes the picture: renders the view once more and reads it back right away (same frame), as a big
    * JPEG for downloading and a small one for the photo album.
    */
-  takePhoto(): { full: string; thumb: string } {
+  takePhoto(frameLabel?: string): { full: string; thumb: string } {
     this.renderer.render(this.scene, this.camera);
     const src = this.renderer.domElement;
     const scaled = (maxW: number, q: number) => {
       const k = Math.min(1, maxW / src.width), c = document.createElement('canvas');
       c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
-      c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(src, 0, 0, c.width, c.height);
+      if (frameLabel) Game.drawBeachFrame(ctx, c.width, c.height, frameLabel);
       return c.toDataURL('image/jpeg', q);
     };
     return { full: scaled(1920, 0.9), thumb: scaled(360, 0.75) };
   }
+  /**
+   * The beach photo frame (offered when today's sandcastle is finished and you're near it): a sandy border
+   * with a sun and shells in the corners, little shells along the edges and a label at the bottom.
+   */
+  get beachFrameReady(): boolean {
+    const sc = this.profile.sandcastle, f = this.sandcastle?.front, p = this.mode === 'walking' ? this.player : this.vehicle;
+    return !!sc && sc.day === today() && sc.step >= SANDCASTLE_STEPS && !!f && !!p && Math.hypot(p.x - f.x, p.z - f.z) < 40;
+  }
+
+  static drawBeachFrame(ctx: CanvasRenderingContext2D, w: number, h: number, label: string) {
+    const b = Math.round(Math.min(w, h) * 0.07);
+    ctx.save();
+    ctx.fillStyle = '#f3dfb0';
+    ctx.fillRect(0, 0, w, b); ctx.fillRect(0, h - b, w, b); ctx.fillRect(0, 0, b, h); ctx.fillRect(w - b, 0, b, h);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, b * 0.08);
+    ctx.strokeRect(b, b, w - 2 * b, h - 2 * b);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `${Math.round(b * 1.25)}px sans-serif`;
+    ctx.fillText('☀️', b * 0.85, b * 0.85);
+    ctx.fillText('🐚', w - b * 0.85, b * 0.85);
+    ctx.fillText('🐚', b * 0.85, h - b * 0.85);
+    ctx.fillText('🏰', w - b * 0.85, h - b * 0.85);
+    ctx.font = `${Math.round(b * 0.55)}px sans-serif`;
+    const n = Math.max(2, Math.floor((w - 4 * b) / (b * 2.2)));
+    for (let i = 0; i < n; i++) ctx.fillText(i % 2 ? '🐚' : '⭐', 2 * b + ((i + 0.5) / n) * (w - 4 * b), b * 0.5);
+    ctx.font = `bold ${Math.round(b * 0.55)}px sans-serif`;
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillText(label, w / 2, h - b * 0.5);
+    ctx.restore();
+  }
+
   pause() { this.paused = true; }
 
   /** HUD buttons. (The E key does: context action first, otherwise get in/out.) */

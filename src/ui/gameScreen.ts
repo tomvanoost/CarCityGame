@@ -121,8 +121,19 @@ export const gameScreen: Screen = (root, nav) => {
   const photoBtn = h('button', { class: 'icon-btn photo-btn', title: t('photoMode'), 'aria-label': t('photoMode') }, '📷');
   const flash = h('div', { class: 'photo-flash', hidden: true });
   const albumCount = h('span', { class: 'album-count' });
+  // The beach frame (when your sandcastle is finished and you're near it): on by default, a toggle in the bar.
+  let frameOn = true;
+  const framePreview = h('div', { class: 'photo-frame-preview', hidden: true }, h('span', {}, '☀️'), h('span', {}, '🐚'), h('span', {}, '🐚'), h('span', {}, '🏰'));
+  const frameBtn = h('button', { class: 'btn photo-frame-btn', hidden: true });
+  const renderFrame = () => {
+    const ready = game.beachFrameReady;
+    frameBtn.hidden = !ready;
+    frameBtn.textContent = `🐚 ${t(frameOn ? 'frameOn' : 'frameOff')}`;
+    framePreview.hidden = !(ready && frameOn && game.photoMode);
+  };
+  frameBtn.addEventListener('click', () => { frameOn = !frameOn; renderFrame(); });
   const snap = () => {
-    const shot = game.takePhoto();
+    const shot = game.takePhoto(game.beachFrameReady && frameOn ? t('frameLabel') : undefined);
     addPhoto(shot.thumb);
     downloadPhoto(shot.full);
     sounds.coin();
@@ -133,13 +144,14 @@ export const gameScreen: Screen = (root, nav) => {
     toast(t('photoSaved'));
   };
   const renderAlbumCount = () => { albumCount.textContent = String(loadPhotos().length); };
-  const closePhoto = () => { game.setPhotoMode(false); root.classList.remove('photo-mode'); document.body.classList.remove('photo-on'); render(); };
+  const closePhoto = () => { game.setPhotoMode(false); root.classList.remove('photo-mode'); document.body.classList.remove('photo-on'); renderFrame(); render(); };
   const photoBar = h('div', { class: 'photo-bar' },
     h('div', { class: 'photo-hint' }, t('photoHint')),
     h('div', { class: 'photo-row' },
       h('button', { class: 'icon-btn photo-zoom', 'aria-label': t('photoCloser'), title: t('photoCloser'), onclick: () => game.photoZoom(-1) }, '➕'),
       h('button', { class: 'btn btn-primary photo-snap', onclick: snap }, `📸 ${t('takePhoto')}`),
       h('button', { class: 'icon-btn photo-zoom', 'aria-label': t('photoFurther'), title: t('photoFurther'), onclick: () => game.photoZoom(1) }, '➖'),
+      frameBtn,
       h('button', { class: 'btn photo-album-btn', onclick: () => openAlbum() }, '🖼️ ', albumCount),
       h('button', { class: 'icon-btn close-btn photo-close', 'aria-label': t('back'), onclick: closePhoto }, '✕'),
     ),
@@ -150,6 +162,7 @@ export const gameScreen: Screen = (root, nav) => {
     root.classList.add('photo-mode');
     document.body.classList.add('photo-on');
     renderAlbumCount();
+    renderFrame();
     render();
   });
   function openAlbum() {
@@ -256,7 +269,7 @@ export const gameScreen: Screen = (root, nav) => {
     ),
   );
 
-  root.append(canvas, binocView, binocName, touch.drive, touch.walk, dash, yieldBubble, jobCard, countEl, ctxBtn, ctxAlt, action, hornBtn, sirenBtn, hint, popups, back, speedBtn, money, clockEl, speedPop, tabletBtn, soundBtn, eveningBtn, viewBtn, photoBtn, photoBar, flash, mirrorFrame, mirrorFrameR, mapWrap, panel, mapOverlay, loading);
+  root.append(canvas, binocView, binocName, touch.drive, touch.walk, dash, yieldBubble, jobCard, countEl, ctxBtn, ctxAlt, action, hornBtn, sirenBtn, hint, popups, back, speedBtn, money, clockEl, speedPop, tabletBtn, soundBtn, eveningBtn, viewBtn, photoBtn, photoBar, framePreview, flash, mirrorFrame, mirrorFrameR, mapWrap, panel, mapOverlay, loading);
 
   let tutorialOpen = false;
   let state: GameState = { mode: 'driving', canEnter: false, kmh: 0, yielding: false, fuel: 1, refueling: false, washing: false, context: null, race: null, clock: '', job: null, dest: null, topSpeed: 0, maxSpeed: null, blinker: null, cockpit: false, firstPerson: false, hornEmoji: '📯', mp: null, police: false, siren: false, binoc: null, radio: null, kite: null };

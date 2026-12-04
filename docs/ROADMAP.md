@@ -23,10 +23,6 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Sandcastle photo frame** (feature): when your sandcastle is finished, the 📷 photo button offers a little
-  beach frame (shells and a sun in the corners) for the snapshot, so kids can keep a picture of their castle. NL + EN;
-  works with touch and controllers.
-
 - [ ] **Starry sky reflection at the pond** (graphics): the small park pond also mirrors a few twinkling stars and the
   moon path on clear nights, like the lake (it uses the same water shader; check it's on there and tune for its size);
   no extra draw calls.
@@ -34,5 +30,9 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - [ ] **Measure on the real game page with an FPS log** (performance): add a dev-only `?fpslog` that records the FPS
   counter's values for a minute and prints min / median / max, so a real tablet run can be compared with the
   headless numbers (which are dominated by software rendering); document how to use it in docs/PROGRESS.md.
+
+- [ ] **Hermit crab on the beach** (feature): a little red hermit crab scuttles sideways along the wet sand by the water;
+  when you come close it hides in its shell (and comes out again after a moment), and the first time a 🦀 sticker.
+  One small mesh. NL + EN; works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)
