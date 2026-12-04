@@ -70,6 +70,7 @@ import { IceCart } from './iceCart';
 import { Flags } from './flags';
 import { VOLLEY_STICKER, Volley } from './volley';
 import { Crab } from './crab';
+import { mergeStatics } from './beachStatics';
 import { LEMONADE_PRICE, LEMONADE_TIME, LemonadeStand, lemonadeGlassGeometry, lemonadeOpen } from './lemonade';
 import { TREASURE_PRIZE, TREASURE_RADIUS, TreasureChest, postOfficeMesh, treasureSpot, weekNumber } from './treasure';
 import { HORNS, isHorn, type HornId } from '../horns';
@@ -339,6 +340,7 @@ export class Game {
   private flags?: Flags;
   private volley?: Volley;
   private crab?: Crab;
+  private beachStatics?: THREE.Mesh;
   /** Lying on the beach towel (seconds so far), looking up at the sky. */
   private lying: number | null = null;
   /** How far today's sandcastle is built (0 when not started today). */
@@ -686,6 +688,9 @@ export class Game {
     this.scene.add(this.volley.group);
     this.crab = new Crab();
     this.scene.add(this.crab.mesh);
+    // The beach things that never move, in one draw call.
+    this.beachStatics = mergeStatics([this.towel.mesh, this.flags.poles, this.volley.net]);
+    this.scene.add(this.beachStatics);
     { const sh = this.profile.shells; if (sh && sh.day === today()) { this.shells.setGot(sh.got); if (sh.got.length >= SHELLS_FOR_BORDER) this.sandcastle.show(this.castleStep(), true); } }
     this.scene.add(this.owl.group);
     this.scene.add(this.hopscotch.mesh);
@@ -3561,6 +3566,7 @@ export class Game {
     this.flags?.dispose();
     this.volley?.dispose();
     this.crab?.dispose();
+    if (this.beachStatics) { this.beachStatics.geometry.dispose(); (this.beachStatics.material as THREE.Material).dispose(); this.beachStatics.removeFromParent(); }
     this.carShadow?.dispose();
     this.orchard?.dispose();
     this.rainRipples?.dispose();

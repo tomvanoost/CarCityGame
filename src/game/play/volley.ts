@@ -19,6 +19,8 @@ const Z0 = SZ - 13, Z1 = SZ - 4, HALF = 7; // court from Z0 to Z1, HALF m to eac
 export class Volley {
   readonly group = new THREE.Group();
   private ball: THREE.Mesh;
+  /** The net and its posts (never move: merged with other beach things by the game). */
+  readonly net: THREE.Mesh;
   private p = new THREE.Vector3(NX + 3, 0, (Z0 + Z1) / 2);
   private v = new THREE.Vector3();
   private still = 0;
@@ -35,7 +37,7 @@ export class Volley {
     box(0, NET_H - 0.04, 0, 0.03, 0.08, len);
     for (let i = 1; i < 18; i++) box(0, NET_H - 0.45, -len / 2 + (i / 18) * len, 0.012, 0.75, 0.012);
     for (let j = 0; j < 5; j++) box(0, NET_H - 0.1 - j * 0.18, 0, 0.012, 0.012, len);
-    const net = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ color: '#2d3436', roughness: 0.8 }));
+    const net = this.net = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ color: '#2d3436', roughness: 0.8 }));
     parts.forEach((g) => g.dispose());
     net.position.set(NX, groundHeight(NX, cz), cz);
     net.castShadow = true;

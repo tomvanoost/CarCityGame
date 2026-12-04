@@ -18,7 +18,8 @@ export class Flags {
   readonly b: { x: number; z: number };
   private uTime = { value: 0 };
   private flags: THREE.InstancedMesh;
-  private poles: THREE.Mesh;
+  /** The poles and the line (they never move: merged with other beach things by the game). */
+  readonly poles: THREE.Mesh;
 
   constructor() {
     this.a = { x: FLOAT_STAND.x - 15, z: FLOAT_STAND.z + 2.5 };
