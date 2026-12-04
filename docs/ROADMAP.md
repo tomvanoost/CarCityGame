@@ -23,14 +23,15 @@ graphics upgrade**, and so on. Keep that rotation when adding steps.
 - **Graphics**: stylized and light, no heavy post-processing; must keep the FPS. (The realistic trees
   glitched once and were reverted: compare screenshots before/after and revert anything that looks off.)
 
-- [ ] **Rain boots in the clothes shop** (feature): yellow rain boots (and a little raincoat) to buy in the clothes
-  shop; while you wear the boots, puddle splashes are extra big and bright. NL + EN; works with touch and controllers.
-
 - [ ] **Traffic draw calls** (performance): traffic is now the most variable part of the frame (8–18 draw calls at
   the beach view, depending on which cars are near); check how many draw calls one traffic car costs at each
   distance (detailed / light / far) and merge or simplify the most expensive case, measuring before / after.
 
 - [ ] **Falling leaves from swaying trees** (graphics): on windy autumn-ish evenings, a few leaves drift down from the
   park trees and settle on the grass for a moment (reuse the existing leaves system near the park); no extra draw calls.
+
+- [ ] **Umbrella in the rain** (feature): a small umbrella (€ 2 at the supermarket) that the avatar holds up while
+  walking in the rain (raindrops bounce off it), put away when it's dry. One small mesh on the hand bone. NL + EN;
+  works with touch and controllers.
 
 (Add new ideas here, in order, for the next runs.)

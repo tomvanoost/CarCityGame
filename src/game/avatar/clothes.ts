@@ -29,6 +29,8 @@ export const CLOTHES: ClothesItem[] = [
   { id: 'hoodie-orange', model: 'Casual2', name: { nl: 'Hoodie oranje', en: 'Hoodie orange' }, price: 250, colors: { Shirt: '#f08a24', Pants: '#2b2b2b' } },
   { id: 'sporty-white', model: 'Casual3', name: { nl: 'Sportief wit', en: 'Sporty white' }, price: 300, colors: { Shirt: '#f2f2f2', Pants: '#36404f' } },
   { id: 'sporty-pink', model: 'Casual3', name: { nl: 'Sportief roze', en: 'Sporty pink' }, price: 300, colors: { Shirt: '#ff7eb6', Pants: '#3a3550' } },
+  { id: 'rain', model: 'Casual2', name: { nl: 'Regenpak met laarzen', en: 'Rain gear with boots' }, price: 350, colors: { Shirt: '#ffd400', Pants: '#2e5aa8', Belt: '#ffd400' },
+    gear: [{ kind: 'bootL', color: '#ffd400', color2: '#f2b600' }, { kind: 'bootR', color: '#ffd400', color2: '#f2b600' }] },
   { id: 'worker', model: 'Worker', name: { nl: 'Bouwvakker', en: 'Builder' }, price: 400 },
   { id: 'chef', model: 'Chef', name: { nl: 'Kok', en: 'Chef' }, price: 500 },
   { id: 'cowboy', model: 'Cowboy', name: { nl: 'Cowboy', en: 'Cowboy' }, price: 650 },

@@ -3337,10 +3337,13 @@ export class Game {
     { // Splashing through puddles on foot: drops and a ring.
       const pl = this.player, walking = this.mode === 'walking' && !this.ride && !this.paused && pl && !pl.swimming;
       const hit = this.splashes.step(walking ? pl : null);
+      // In rain boots the splashes are extra big (that's what they're for!).
+      const boots = this.profile.equipped.outfit === 'rain';
+      if (hit && boots) this.splashes.bigSplash(hit.x, hit.y, hit.z, 0.6, 14);
       // Jumping into a puddle: a big splash (and 5 in one shower: a sticker).
       if (WEATHER.puddles.value < 0.05) this.puddleJumps = 0;
       if (walking && pl.landed && WEATHER.puddles.value > 0.05 && puddleAt(pl.x, pl.z) > 0.3) {
-        this.splashes.bigSplash(pl.x, pl.y, pl.z);
+        this.splashes.bigSplash(pl.x, pl.y, pl.z, boots ? 1.05 : 0.75, boots ? 44 : 26);
         this.rainRipples?.stepRing(pl.x, pl.y, pl.z);
         sounds.splash();
         this.puddleJumps++;

@@ -107,10 +107,10 @@ export class Splashes {
   }
 
   /** Jumping into a puddle: a big splash of drops all around you at (x, z), puddle surface y. */
-  bigSplash(x: number, y: number, z: number) {
-    for (let k = 0; k < 26; k++) {
+  bigSplash(x: number, y: number, z: number, power = 0.75, count = 26) {
+    for (let k = 0; k < count; k++) {
       const ang = Math.random() * Math.PI * 2;
-      this.emit(y, x, z, 0, 0, 1, Math.cos(ang), Math.sin(ang), 0.75);
+      this.emit(y, x, z, 0, 0, 1, Math.cos(ang), Math.sin(ang), power);
     }
   }
 

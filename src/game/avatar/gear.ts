@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * and attached to a bone of the character, so they follow every animation. Each piece is one small
  * mesh (one draw call), sized for the 1.7 m avatar.
  */
-export type GearKind = 'cape' | 'bubbleHelmet' | 'jetpack' | 'backpack' | 'cap' | 'capBackwards' | 'antenna' | 'goggles' | 'peakedCap';
+export type GearKind = 'cape' | 'bubbleHelmet' | 'jetpack' | 'backpack' | 'cap' | 'capBackwards' | 'antenna' | 'goggles' | 'peakedCap' | 'bootL' | 'bootR';
 
 export interface GearPiece { kind: GearKind; color: string; color2?: string }
 
@@ -29,7 +29,7 @@ const merged = (parts: THREE.BufferGeometry[]) => {
 };
 
 /** Geometry in avatar space around the bone (origin = bone position, +Z = forward, +Y = up). */
-function shape(p: GearPiece): { geo: THREE.BufferGeometry; bone: 'Head' | 'Torso'; glass?: boolean; side?: THREE.Side } {
+function shape(p: GearPiece): { geo: THREE.BufferGeometry; bone: 'Head' | 'Torso' | 'FootL' | 'FootR'; glass?: boolean; side?: THREE.Side } {
   const c2 = p.color2 ?? '#ffffff';
   switch (p.kind) {
     case 'cape': {
@@ -94,6 +94,16 @@ function shape(p: GearPiece): { geo: THREE.BufferGeometry; bone: 'Head' | 'Torso
         paint(new THREE.SphereGeometry(0.05, 12, 8).translate(HEAD.x, top + 0.24, HEAD.z), p.color),
       ];
       return { geo: merged(parts), bone: 'Head' };
+    }
+    case 'bootL':
+    case 'bootR': {
+      // A rain boot around the ankle (the foot bone): a shaft going up the shin and a rounded toe in front.
+      const parts = [
+        paint(new THREE.CylinderGeometry(0.075, 0.07, 0.22, 14).translate(0, 0.06, -0.005), p.color),
+        paint(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 14).translate(0, 0.17, -0.005), p.color2 ?? p.color),
+        paint(new THREE.SphereGeometry(0.075, 12, 8).scale(1, 0.75, 1.6).translate(0, -0.03, 0.07), p.color),
+      ];
+      return { geo: merged(parts), bone: p.kind === 'bootL' ? 'FootL' : 'FootR' };
     }
     case 'goggles': {
       const y = HEAD.y + 0.13, parts = [
