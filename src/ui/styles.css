@@ -90,6 +90,7 @@ button, input { font: inherit; color: inherit; }
 
 .fps { position: fixed; left: 50%; transform: translateX(-50%); top: max(6px, env(safe-area-inset-top)); z-index: 100; padding: 4px 9px; border-radius: 9px; font: 800 12px/1.2 ui-monospace, monospace; color: #fff; background: rgba(0, 0, 0, .45); pointer-events: none; }
 .fps[data-level='good'] { color: #7dffa0; }
+.fps.fps-log { color: #fff !important; background: rgba(20, 60, 140, .85); font-size: 13px; }
 .fps[data-level='ok'] { color: #ffd65a; }
 .fps[data-level='bad'] { color: #ff7a7a; }
 
