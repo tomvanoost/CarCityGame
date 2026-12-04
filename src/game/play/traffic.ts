@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clearDents } from '../vehicles/dents';
 import { PAINT_COLORS, VEHICLES } from '../vehicles/catalog';
 import { SKETCHFAB_VEHICLES } from '../vehicles/sketchfabManifest';
 import { TurnSignals, headlightRig } from '../world/evening';
 import { Wipers } from '../vehicles/wipers';
-import { SEATED_SCALE, seatedRootPosition, type BuiltCar } from '../vehicles/carBuilder';
+import { SEATED_SCALE, seatedRootPosition, sharedVehicleMaterials, type BuiltCar } from '../vehicles/carBuilder';
 import { loadVehicle, vehicleDims } from '../vehicles/factory';
 import type { VehicleSpec } from '../vehicles/types';
 import { groundHeight } from './collision';
@@ -509,6 +510,46 @@ export class Traffic {
       m.geometry = !far ? near : veryFar ? sloppyLighter(near, 0.12, 0.03) : lighter(near, 0.3, 0.05, false, true);
     });
     if (c.driver) c.driver.visible = !far;
+    this.mergeFarWheels(c, far, veryFar);
+  }
+
+  /**
+   * Far away the wheels don't need to turn: their (simplified) shape is merged into the body's, so a far car
+   * is one draw call for the car instead of three (body + two wheel pairs); very far the little contact
+   * shadow goes too. One merged geometry per model and distance, shared by all cars of that model.
+   */
+  private mergeFarWheels(c: Car, far: boolean, veryFar: boolean) {
+    const meshes: THREE.Mesh[] = [];
+    let body: THREE.Mesh | null = null, shadow: THREE.Mesh | null = null;
+    c.light.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || m.name === 'CCG_HEADLIGHTS') return;
+      if (m.geometry.type === 'PlaneGeometry') { if (m.material === sharedVehicleMaterials().shadow) shadow = m; return; }
+      if (m.userData.wheelPart) meshes.push(m);
+      else if (!body || m.geometry.getAttribute('position').count > body.geometry.getAttribute('position').count) body = m;
+    });
+    const b = body as THREE.Mesh | null;
+    if (shadow) (shadow as THREE.Mesh).visible = !veryFar;
+    if (!b || !meshes.length) return;
+    const near = b.userData.nearGeo as THREE.BufferGeometry;
+    const key = veryFar ? 'mergedVeryFar' : 'mergedFar';
+    if (far && meshes.every((w) => w.material === b.material)) {
+      let merged = near.userData[key] as THREE.BufferGeometry | undefined;
+      if (!merged) {
+        // The wheels relative to the body, as they stand now (their spin doesn't matter from far away).
+        c.light.root.updateMatrixWorld(true);
+        const inv = b.matrixWorld.clone().invert();
+        const parts = [b.geometry, ...meshes.map((w) => w.geometry.clone().applyMatrix4(inv.clone().multiply(w.matrixWorld)))].map((g) => (g.index ? g.toNonIndexed() : g.clone()));
+        const names = Object.keys(parts[0].attributes).filter((n) => parts.every((g) => g.getAttribute(n)));
+        parts.forEach((g) => { for (const n of Object.keys(g.attributes)) if (!names.includes(n)) g.deleteAttribute(n); });
+        merged = mergeGeometries(parts) ?? undefined;
+        parts.forEach((g) => g.dispose());
+        if (!merged) return;
+        near.userData[key] = merged;
+      }
+      b.geometry = merged;
+      meshes.forEach((w) => { w.visible = false; });
+    } else meshes.forEach((w) => { w.visible = true; });
   }
 
   /**
